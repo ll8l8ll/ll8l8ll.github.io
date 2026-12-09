@@ -1,0 +1,1690 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<title>Уютное Рождество</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #070a1c; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+           image-rendering: crisp-edges; image-rendering: pixelated; }
+  #bg { pointer-events: none; }
+  #scene { touch-action: none; }
+
+  /* ---------- settings ---------- */
+  :root { --ui-bg: #1b1220; --ui-panel: #261a2b; --ui-line: #4a3442; --ui-text: #f3e6d0; --ui-dim: #b9a58f;
+          --ui-accent: #ff8a5c; --ui-accent2: #ffd36a; --ui-font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; }
+  #gear { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right));
+          width: 44px; height: 44px; border: 0; padding: 0; background: rgba(27,18,32,.72); cursor: pointer;
+          box-shadow: 0 0 0 2px var(--ui-line), 0 0 0 4px rgba(0,0,0,.35); image-rendering: pixelated; z-index: 5;
+          display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
+  #menu { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left));
+          width: 44px; height: 44px; background: rgba(27,18,32,.72); z-index: 5; display: grid; place-items: center;
+          box-shadow: 0 0 0 2px var(--ui-line), 0 0 0 4px rgba(0,0,0,.35); -webkit-tap-highlight-color: transparent; }
+  #gear:active, #menu:active { transform: translateY(1px); }
+  #gear svg, #menu svg { width: 26px; height: 26px; shape-rendering: crispEdges; }
+  #settings { position: fixed; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center;
+              background: rgba(8,5,12,.55); padding: 16px; box-sizing: border-box; }
+  #settings.open { display: flex; }
+  .panel { width: 100%; max-width: 360px; max-height: calc(100% - 32px); overflow: auto; background: var(--ui-panel);
+           color: var(--ui-text); font: var(--ui-font); padding: 18px 18px 16px; box-sizing: border-box;
+           box-shadow: 0 0 0 2px var(--ui-line), 0 0 0 4px #120b16, 0 12px 40px rgba(0,0,0,.6); }
+  .panel h2 { margin: 0 0 14px; font: inherit; font-size: 15px; letter-spacing: 2px; text-transform: uppercase;
+              color: var(--ui-accent2); display: flex; justify-content: space-between; align-items: center; }
+  .row { padding: 12px 0; border-top: 2px dashed var(--ui-line); }
+  .row:first-of-type { border-top: 0; }
+  .row label, .row .lbl { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .row .val { color: var(--ui-accent); min-width: 3.5em; text-align: right; }
+  .row .sub { color: var(--ui-dim); font-size: 11px; margin-top: 2px; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; margin: 8px 0 0;
+                      background: transparent; touch-action: pan-y; }
+  input[type=range]::-webkit-slider-runnable-track { height: 6px; background: #120b16; box-shadow: 0 0 0 2px var(--ui-line); }
+  input[type=range]::-moz-range-track { height: 6px; background: #120b16; box-shadow: 0 0 0 2px var(--ui-line); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 18px; margin-top: -6px;
+                      background: var(--ui-accent); border: 0; box-shadow: 0 0 0 2px #120b16, inset -3px -3px 0 rgba(0,0,0,.25); }
+  input[type=range]::-moz-range-thumb { width: 16px; height: 18px; border: 0; border-radius: 0;
+                      background: var(--ui-accent); box-shadow: 0 0 0 2px #120b16; }
+  .switch { position: relative; width: 46px; height: 24px; flex: none; }
+  .switch input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .switch span { position: absolute; inset: 0; background: #120b16; box-shadow: 0 0 0 2px var(--ui-line); pointer-events: none; }
+  .switch span::after { content: ""; position: absolute; top: 4px; left: 4px; width: 16px; height: 16px; background: var(--ui-dim);
+                        transition: transform .15s steps(3); }
+  .switch input:checked + span::after { transform: translateX(22px); background: var(--ui-accent); }
+  .switch input:focus-visible + span, .seg button:focus-visible, .btns button:focus-visible, #gear:focus-visible, #menu:focus-visible {
+    outline: 2px solid var(--ui-accent2); outline-offset: 2px; }
+  .seg { display: flex; gap: 8px; margin-top: 8px; }
+  .seg button, .btns button { flex: 1; font: inherit; color: var(--ui-text); background: #120b16; border: 0; padding: 9px 6px;
+            cursor: pointer; box-shadow: 0 0 0 2px var(--ui-line); }
+  .seg button[aria-pressed=true] { background: var(--ui-accent); color: #1b1220; box-shadow: 0 0 0 2px #120b16; }
+  .btns { display: flex; gap: 10px; margin-top: 16px; }
+  .btns .primary { background: var(--ui-accent2); color: #1b1220; box-shadow: 0 0 0 2px #120b16; }
+  .x { background: none; border: 0; color: var(--ui-dim); font: inherit; font-size: 18px; cursor: pointer; padding: 0 4px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<a id="menu" href="../" aria-label="В меню" title="В меню">
+  <svg viewBox="0 0 13 13" aria-hidden="true"><path fill="#f3e6d0" d="M5 2h2v2H6v1H5v1h7v2H5v1h1v1h1v2H5v-1H4v-1H3V9H2V8H1V6h1V5h1V4h1V3h1z"/></svg>
+</a>
+<button id="gear" aria-label="Настройки" title="Настройки">
+  <svg viewBox="0 0 13 13" aria-hidden="true"><path fill="#f3e6d0" d="M5 0h3v2h1v1h1V2h2v2h-1v1h1v1h1v1h-2v1h1v2h-2v-1H9v1H8v2H5v-2H4v1H2V9h1V8H2V7H0V6h2V5h1V4H2V2h2v1h1zM5 5v3h3V5z"/></svg>
+</button>
+<div id="settings" role="dialog" aria-modal="true" aria-labelledby="set-title">
+  <div class="panel">
+    <h2><span id="set-title">Настройки</span><button class="x" data-close aria-label="Закрыть">✕</button></h2>
+    <div class="row">
+      <label for="s-auto"><span>Автовращение<div class="sub">комната медленно крутится сама</div></span>
+        <span class="switch"><input type="checkbox" id="s-auto"><span></span></span></label>
+    </div>
+    <div class="row">
+      <label for="s-zoom"><span>Чувствительность зума</span><span class="val" id="v-zoom"></span></label>
+      <input type="range" id="s-zoom" min="0.3" max="3" step="0.1">
+    </div>
+    <div class="row">
+      <label for="s-drag"><span>Чувствительность вращения</span><span class="val" id="v-drag"></span></label>
+      <input type="range" id="s-drag" min="0.2" max="2" step="0.05">
+    </div>
+    <div class="row">
+      <label for="s-tree"><span>Яркость ёлки</span><span class="val" id="v-tree"></span></label>
+      <input type="range" id="s-tree" min="0.2" max="1.6" step="0.05">
+    </div>
+    <div class="row">
+      <div class="lbl"><span>Фон</span></div>
+      <div class="seg" id="s-bg">
+        <button data-bg="cozy">Уютный</button>
+        <button data-bg="starryNight">Звёздная ночь</button>
+      </div>
+    </div>
+    <div class="btns">
+      <button id="s-reset">Сбросить</button>
+      <button class="primary" data-close>Готово</button>
+    </div>
+  </div>
+</div>
+<script>
+// Telegram Mini App setup (does nothing in a normal browser)
+try {
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) {
+    tg.ready();
+    tg.expand();
+    tg.setHeaderColor('#070a1c');
+    tg.setBackgroundColor('#070a1c');
+    if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();   // so dragging the room doesn't close the app
+    tg.BackButton.onClick(() => { location.href = '../'; });
+    tg.BackButton.show();
+  }
+} catch (e) {}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* 1 unit = 1 voxel = 5 cm.  Room: x -50..50 (TV wall length), z -40..40, walls 56 high.
+   TV wall at z=-40 (back), balcony/window wall at x=+48 (right). Couch back faces +z (open front). */
+
+/* ================= helpers ================= */
+function h3(x, y, z) {
+  let n = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(z | 0, 1442695041);
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  n ^= n >>> 16;
+  return (n >>> 0) / 4294967296;
+}
+const pick = (arr, x, y, z) => arr[Math.floor(h3(x, y, z) * arr.length)];
+function shade(hex, f) {
+  const r = Math.min(255, ((hex >> 16) & 255) * f) | 0;
+  const g = Math.min(255, ((hex >> 8) & 255) * f) | 0;
+  const b = Math.min(255, (hex & 255) * f) | 0;
+  return (r << 16) | (g << 8) | b;
+}
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/* ================= voxel builder ================= */
+const FACES = [
+  [[1, 0, 0], [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]]],
+  [[-1, 0, 0], [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]]],
+  [[0, 1, 0], [[0, 1, 0], [0, 1, 1], [1, 1, 1], [1, 1, 0]]],
+  [[0, -1, 0], [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]]],
+  [[0, 0, 1], [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]]],
+  [[0, 0, -1], [[0, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 0]]],
+].map(([n, c]) => {
+  const [a, b, d] = c;
+  const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
+  const cr = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  if (cr[0] * n[0] + cr[1] * n[1] + cr[2] * n[2] < 0) c = c.slice().reverse();
+  return { n, c };
+});
+const linCache = new Map();
+function lin(hex) {
+  let c = linCache.get(hex);
+  if (!c) { const col = new THREE.Color(hex); c = [col.r, col.g, col.b]; linCache.set(hex, c); }
+  return c;
+}
+class Vox {
+  constructor() { this.m = new Map(); }
+  key(x, y, z) { return ((x + 1000) * 2000 + (y + 1000)) * 2000 + (z + 1000); }
+  set(x, y, z, c) { const k = this.key(x, y, z); if (c == null) this.m.delete(k); else this.m.set(k, [x, y, z, c]); }
+  get(x, y, z) { const e = this.m.get(this.key(x, y, z)); return e ? e[3] : undefined; }
+  has(x, y, z) { return this.m.has(this.key(x, y, z)); }
+  recolor(x, y, z, c) { if (this.has(x, y, z)) this.set(x, y, z, c); }
+  fill(x0, y0, z0, x1, y1, z1, col) {
+    for (let x = x0; x < x1; x++) for (let y = y0; y < y1; y++) for (let z = z0; z < z1; z++) {
+      const c = typeof col === 'function' ? col(x, y, z) : col;
+      if (c != null) this.set(x, y, z, c);
+    }
+  }
+  shape(x0, y0, z0, x1, y1, z1, inside, col, { top = true, bottom = false } = {}) {
+    const ins = (x, y, z) => x >= x0 && x < x1 && y >= y0 && y < y1 && z >= z0 && z < z1 && inside(x, y, z);
+    for (let x = x0; x < x1; x++) for (let y = y0; y < y1; y++) for (let z = z0; z < z1; z++) {
+      if (!ins(x, y, z)) continue;
+      let h = 0;
+      if (!ins(x + 1, y, z)) h++; if (!ins(x - 1, y, z)) h++;
+      if (!ins(x, y, z + 1)) h++; if (!ins(x, y, z - 1)) h++;
+      const vt = top && !ins(x, y + 1, z), vb = bottom && !ins(x, y - 1, z);
+      if (h >= 2 || (h >= 1 && (vt || vb))) continue;
+      const c = typeof col === 'function' ? col(x, y, z) : col;
+      if (c != null) this.set(x, y, z, c);
+    }
+  }
+  ellipsoid(cx, cy, cz, rx, ry, rz, col) {
+    for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++)
+      for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++)
+        for (let z = Math.floor(cz - rz); z <= Math.ceil(cz + rz); z++) {
+          const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry, dz = (z + 0.5 - cz) / rz;
+          if (dx * dx + dy * dy + dz * dz <= 1) {
+            const c = typeof col === 'function' ? col(x, y, z) : col;
+            if (c != null) this.set(x, y, z, c);
+          }
+        }
+  }
+  sphere(cx, cy, cz, r, col) { this.ellipsoid(cx, cy, cz, r, r, r, col); }
+  geometry() {
+    const pos = [], nor = [], col = [], idx = [];
+    let vi = 0;
+    for (const [x, y, z, c] of this.m.values()) {
+      const rgb = lin(c);
+      for (const f of FACES) {
+        if (this.has(x + f.n[0], y + f.n[1], z + f.n[2])) continue;
+        for (const p of f.c) {
+          pos.push(x + p[0], y + p[1], z + p[2]);
+          nor.push(f.n[0], f.n[1], f.n[2]);
+          col.push(rgb[0], rgb[1], rgb[2]);
+        }
+        idx.push(vi, vi + 1, vi + 2, vi, vi + 2, vi + 3);
+        vi += 4;
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx);
+    return g;
+  }
+}
+
+/* ================= renderer / camera ================= */
+const scene = new THREE.Scene();
+const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: 'high-performance' });
+renderer.domElement.id = 'scene';
+renderer.setPixelRatio(1);
+renderer.setClearColor(0x000000, 0);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.BasicShadowMap;
+document.body.appendChild(renderer.domElement);
+
+/* ================= settings (saved per device) ================= */
+const DEFAULTS = { v: 3, autoRotate: false, zoomSpeed: 1, rotateSpeed: 0.7, treeBrightness: 1, background: 'cozy' };
+// zoomSpeed is a comfort multiplier: 1.0× already zooms nicely; the raw OrbitControls speed differs per input
+const ZOOM_K = { wheel: 5, touch: 1.6 };
+const settings = { ...DEFAULTS };
+try { Object.assign(settings, JSON.parse(localStorage.getItem('cozy-settings') || '{}')); } catch (e) {}
+if (settings.v !== DEFAULTS.v) { settings.zoomSpeed = DEFAULTS.zoomSpeed; settings.v = DEFAULTS.v; }   // new zoom scale
+const saveSettings = () => { try { localStorage.setItem('cozy-settings', JSON.stringify(settings)); } catch (e) {} };
+
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 3000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(2, 17, 2);
+{
+  const R = 600, polar = 0.95, az = -2.2;
+  camera.position.set(
+    controls.target.x + R * Math.sin(polar) * Math.sin(az),
+    controls.target.y + R * Math.cos(polar),
+    controls.target.z + R * Math.sin(polar) * Math.cos(az));
+}
+Object.assign(controls, {
+  enableDamping: true, dampingFactor: 0.08, rotateSpeed: settings.rotateSpeed, zoomSpeed: settings.zoomSpeed * ZOOM_K.wheel, enablePan: false,
+  minZoom: 0.5, maxZoom: 6, minPolarAngle: 0.12, maxPolarAngle: 1.5,
+  autoRotate: settings.autoRotate, autoRotateSpeed: 0.35,
+});
+controls.update();
+// mouse wheel / trackpad vs. pinch need different raw speeds for the same feel
+renderer.domElement.addEventListener('wheel', () => { controls.zoomSpeed = settings.zoomSpeed * ZOOM_K.wheel; }, { capture: true, passive: true });
+renderer.domElement.addEventListener('pointerdown', e => {
+  controls.zoomSpeed = settings.zoomSpeed * (e.pointerType === 'touch' ? ZOOM_K.touch : ZOOM_K.wheel);
+}, { capture: true });
+
+const MAT = new THREE.MeshLambertMaterial({ vertexColors: true });
+const GLOW = new THREE.MeshBasicMaterial({ vertexColors: true });
+function addVox(v, { cast = true, receive = true, mat = MAT, parent = scene } = {}) {
+  const m = new THREE.Mesh(v.geometry(), mat);
+  m.castShadow = cast; m.receiveShadow = receive;
+  parent.add(m);
+  return m;
+}
+
+/* ================= palettes ================= */
+const PARQUET = [0x8a4a2c, 0x93512f, 0x7e4428, 0x9a5a35, 0x854a2e, 0x8f4f2d];
+const OAK = [0xc9a678, 0xc19e70, 0xd0ae80, 0xbb976a];
+const WHITE = [0xf2f1ee, 0xeeede9, 0xf5f4f1];
+const FAB = [0x1f2024, 0x232428, 0x1c1d21, 0x27282d, 0x202126];
+const FAB_D = [0x18191c, 0x1b1c1f, 0x161719];
+const SNOW = [0xf4f7ff, 0xe8eef9, 0xffffff, 0xdde6f4];
+const fab = (x, y, z) => pick(FAB, x, y, z);
+const fabD = (x, y, z) => pick(FAB_D, x, y, z);
+const snow = (x, y, z) => pick(SNOW, x, y, z);
+const oak = (x, y, z) => { const c = pick(OAK, x >> 3, y, z); return h3(x, y, z) < 0.12 ? shade(c, 0.94) : c; };
+const white = (x, y, z) => pick(WHITE, x, y, z);
+
+/* ================= herringbone parquet + rug + balcony ================= */
+function plankId(x, z) {
+  // herringbone from 1x2 dominoes scaled by W=2 voxels -> planks 4x2
+  const a = Math.floor(x / 2), b = Math.floor(z / 2), c = a + b;
+  const k = Math.floor(c / 4), r = ((c % 4) + 4) % 4;
+  const cell = [[2 * k, 2 * k], [2 * k + 1, 2 * k], [2 * k + 1, 2 * k + 1], [2 * k + 1, 2 * k + 2]][r];
+  const s = cell[0] - a;
+  return s * 100000 + k * 10 + (r < 2 ? 0 : 1);
+}
+{
+  const v = new Vox();
+  v.fill(-50, -1, -42, 50, 0, 41, (x, y, z) => {
+    const id = plankId(x, z);
+    let c = PARQUET[Math.floor(h3(id, 7, 3) * PARQUET.length)];
+    if (plankId(x - 1, z) !== id || plankId(x, z - 1) !== id) c = shade(c, 0.82);
+    else if (h3(x, 1, z) < 0.1) c = shade(c, 1.06);
+    return c;
+  });
+  // balcony slab, mostly snowed over
+  v.fill(50, -1, -42, 68, 0, 41, (x, y, z) => h3(x >> 1, 3, z >> 1) < 0.25 ? 0x8a8d93 : snow(x, y, z));
+  v.fill(50, 0, -42, 66, 1, 41, (x, y, z) => h3(x >> 2, 0, z >> 2) > 0.5 && h3(x, 2, z) > 0.25 ? snow(x, y, z) : null);
+  // railing
+  for (let z = -42; z < 41; z++) {
+    if (((z + 42) % 4) === 0) v.fill(66, 0, z, 67, 20, z + 1, 0x2b2d33);
+    v.set(66, 20, z, 0x2b2d33);
+    v.set(66, 21, z, h3(66, 21, z) < 0.85 ? snow(66, 21, z) : null);
+  }
+  addVox(v, { cast: false });
+
+  const base = new THREE.Mesh(new THREE.BoxGeometry(118, 10, 83), new THREE.MeshLambertMaterial({ color: 0x2a201b }));
+  base.position.set(9, -6.02, -0.5);
+  base.receiveShadow = true;
+  scene.add(base);
+
+  // gray rug with a light border line (canvas texture, 1 px per voxel)
+  const W = 46, D = 28, c = document.createElement('canvas');
+  c.width = W; c.height = D;
+  const g = c.getContext('2d');
+  const RUG = ['#6b6e74', '#66696f', '#707379', '#62656b'];
+  for (let x = 0; x < W; x++) for (let z = 0; z < D; z++) {
+    let col = RUG[Math.floor(h3(x, 9, z) * 4)];
+    if (x === 0 || z === 0 || x === W - 1 || z === D - 1) col = '#55585e';
+    else if (x === 3 || z === 3 || x === W - 4 || z === D - 4) col = '#a4a6aa';
+    g.fillStyle = col; g.fillRect(x, z, 1, 1);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.magFilter = tex.minFilter = THREE.NearestFilter;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const rug = new THREE.Mesh(new THREE.BoxGeometry(W, 0.4, D), new THREE.MeshLambertMaterial({ map: tex }));
+  rug.position.set(-4, 0.2, 6);
+  rug.receiveShadow = true;
+  scene.add(rug);
+}
+
+/* ================= walls (white, like the real room) ================= */
+const wallIn = (a, y) => {
+  if (y < 2) return 0xd6d3cc;
+  return h3(a, y, 5) < 0.12 ? 0xe2dfd8 : 0xe9e6e0;
+};
+const wallOut = (a, y) => (y % 5 === 0 ? 0x9d978d : pick([0xb9b3a8, 0xb4aea3, 0xbdb7ac], a >> 2, y, 1));
+const wallBackMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+const wallRightMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+const CURTAIN_OPACITY = 0.74;
+const curtainMat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: CURTAIN_OPACITY });
+let wallBack, wallRight, curtains;
+{
+  const v = new Vox();
+  v.fill(-50, 0, -42, 48, 56, -40, (x, y, z) => z === -42 ? wallOut(x, y) : wallIn(x, y));
+  wallBack = addVox(v, { mat: wallBackMat });
+}
+{
+  const v = new Vox();
+  // two identical full-height balcony doors side by side (z -28..-14 and -14..0)
+  const inOpen = (y, z) => z >= -28 && z < 0 && y >= 1 && y < 48;
+  v.fill(48, 0, -42, 50, 56, 41, (x, y, z) => inOpen(y, z) ? null : (x === 49 ? wallOut(z, y) : wallIn(z, y)));
+  const FR = 0xf0efea;
+  for (let y = 1; y < 48; y++) for (let z = -28; z < 0; z++) for (let x = 48; x < 50; x++) {
+    const border = z === -28 || z === -1 || y === 47 || y === 1 || z === -14 || z === -15;
+    const mull = x === 49 && (z === -21 || z === -8 || y === 30);
+    if (border || mull) v.set(x, y, z, FR);
+  }
+  for (const hz of [-16, -13]) { v.set(47, 22, hz, 0x9a9ca2); v.set(47, 23, hz, 0x9a9ca2); }   // door handles
+  // sheer curtains (greige, with folds), closed across both doors: the window and the snow show through a little
+  const cv = new Vox();
+  for (let y = 2; y < 53; y++) for (let z = -38; z < 7; z++) {
+    if (z === -15) continue;                                                  // thin gap where the two halves meet
+    cv.set(((z & 3) < 2) ? 46 : 45, y, z, ((z & 3) < 2) ? 0xbfb8ac : 0xcfc8bd);
+  }
+  curtains = addVox(cv, { mat: curtainMat, cast: false });
+  curtains.renderOrder = -1;                                                  // before the glows and hearts in front of it
+  v.fill(44, 53, -40, 46, 54, 9, 0x9a9ca2);
+  // radiator (white fins)
+  v.fill(46, 5, 6, 48, 21, 20, (x, y, z) => (y === 5 || y === 20) ? 0xe4e3de : ((z & 1) ? 0xf0efea : 0xd5d4ce));
+  v.fill(46, 17, 5, 47, 19, 6, 0xb8b9be);
+  // air conditioner
+  v.fill(43, 44, 10, 48, 52, 30, (x, y, z) => (y === 45 && x === 43) ? 0x8c8e94 : (y === 44 ? 0xdedcd6 : 0xf4f3f0));
+  v.set(43, 50, 26, 0x6fd17a);
+  // brooms leaning behind the couch corner
+  v.fill(46, 4, 31, 47, 38, 32, 0xc8323e);
+  v.fill(46, 4, 33, 47, 36, 34, 0xc8323e);
+  v.fill(46, 38, 31, 47, 40, 32, 0x2f6fd0);
+  v.fill(45, 0, 30, 48, 4, 35, 0x3c3e44);
+  wallRight = addVox(v, { mat: wallRightMat });
+
+  const glassMat = new THREE.MeshBasicMaterial({ color: 0xa9c6ff, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide });
+  const door = new THREE.Mesh(new THREE.PlaneGeometry(12, 45), glassMat);
+  door.position.set(48.9, 24, -21); door.rotation.y = -Math.PI / 2; scene.add(door);
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(12, 45), glassMat);
+  win.position.set(48.9, 24, -7.5); win.rotation.y = -Math.PI / 2; scene.add(win);
+  door.renderOrder = win.renderOrder = -2;                                    // glass is behind the curtains
+}
+
+/* ================= TV wall: TV, white glossy console, oak cabinet ================= */
+let tvScreen;
+const tvCanvas = document.createElement('canvas');
+tvCanvas.width = 112; tvCanvas.height = 60;
+const tctx = tvCanvas.getContext('2d');
+const tvTex = new THREE.CanvasTexture(tvCanvas);
+tvTex.magFilter = tvTex.minFilter = THREE.NearestFilter;
+tvTex.colorSpace = THREE.SRGBColorSpace;
+const glowParts = new Vox();
+{
+  const v = new Vox();
+  // TV
+  v.fill(-23, 20, -40, 7, 37, -39, (x, y) => (x === -23 || x === 6 || y === 20 || y === 36) ? 0x1d1e22 : 0x111215);
+  // light oak low cabinet (left)
+  v.shape(-50, 0, -40, -14, 7, -31, () => true, (x, y, z) => (z === -32 && y === 4) ? 0x9c9ea4 : oak(x, y, z));
+  // long white glossy console (sits on the oak cabinet, floats on the right)
+  v.shape(-34, 7, -40, 18, 12, -32, () => true, (x, y, z) => (z === -33 && y === 9) ? 0xa9aaae : white(x, y, z), { top: false });
+  // taller white cabinet on the right
+  v.shape(14, 11, -40, 31, 22, -33, () => true, (x, y, z) => (z === -34 && (y === 18 || y === 14)) ? 0xa9aaae : white(x, y, z), { top: false });
+  // stuff underneath: cardboard boxes, fan box
+  v.fill(17, 0, -39, 23, 10, -35, (x, y, z) => (z === -35 && y > 3 && y < 8 && x > 18 && x < 22) ? 0x8fa3b8 : 0xf0efea);
+  v.fill(24, 0, -39, 30, 5, -35, 0xa7865c);
+  // on the console: crystal-ball lamp base, speaker, remote, router
+  v.fill(-31, 12, -38, -27, 14, -34, 0x15161a);
+  v.fill(-25, 12, -37, -23, 15, -35, 0x1f2024);
+  v.fill(-21, 12, -36, -17, 13, -35, 0x15161a);
+  v.fill(8, 12, -39, 11, 20, -36, (x, y, z) => (z === -36 && x === 9 && y > 14 && y < 19 && (y & 1)) ? 0x5cff7a : 0x16171a);
+  // on the tall cabinet: tiny white piano model, notebook, basket
+  v.fill(15, 22, -38, 20, 25, -35, (x, y, z) => (y === 23 && z === -35) ? ((x & 1) ? 0x15161a : 0xffffff) : 0xf7f6f3);
+  v.fill(21, 22, -38, 25, 23, -35, 0x1f4d55);
+  v.fill(26, 22, -38, 30, 25, -35, 0xd9c29a);
+  v.fill(27, 25, -37, 29, 28, -36, (x, y) => y === 27 ? 0xd9c29a : null);
+  addVox(v);
+  glowParts.sphere(-28.5, 16.5, -35.5, 2.6, (x, y, z) => h3(x, y, z) < 0.3 ? 0xcfe6ff : 0x9ec9ff);
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(28, 15), new THREE.MeshBasicMaterial({ map: tvTex, toneMapped: false }));
+  screen.position.set(-8, 28.5, -38.95);
+  scene.add(screen);
+  tvScreen = screen;
+}
+const HEART = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'];
+/* ================= TV channels (tap the TV to switch) ================= */
+const TW = 112, TH = 60;
+let G = tctx;                                                  // context the pixel helpers draw into
+const R = (x, y, w, h, c) => { G.fillStyle = c; G.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); };
+const P = (x, y, c) => R(x, y, 1, 1, c);
+const ell = (cx, cy, rx, ry, c) => { for (let y = -Math.ceil(ry); y <= Math.ceil(ry); y++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y / (ry + 0.5)) ** 2))); R(cx - w, cy + y, w * 2 + 1, 1, c); } };
+const ln = (x0, y0, x1, y1, c, w = 1) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); for (let i = 0; i <= n; i++) R(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, w, w, c); };
+const poly = (pts, c) => {
+  let y0 = TH, y1 = 0; for (const p of pts) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  G.fillStyle = c;
+  for (let y = Math.max(0, Math.floor(y0)); y <= Math.min(TH - 1, y1); y++) {
+    const py = y + 0.5, xs = [];
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const [xi, yi] = pts[i], [xj, yj] = pts[j];
+      if ((yi > py) !== (yj > py)) xs.push(xi + (py - yi) / (yj - yi) * (xj - xi));
+    }
+    xs.sort((a, b) => a - b);
+    for (let k = 0; k + 1 < xs.length; k += 2) { const a = Math.round(xs[k]), b = Math.round(xs[k + 1]); if (b > a) G.fillRect(a, y, b - a, 1); }
+  }
+};
+const sprite = (rows, x0, y0, pal, s = 1) => rows.forEach((row, r) => [...row].forEach((ch, c) => { if (pal[ch]) R(x0 + c * s, y0 + r * s, s, s, pal[ch]); }));
+const vgrad = (stops) => { const g = G.createLinearGradient(0, 0, 0, TH); stops.forEach(([o, c]) => g.addColorStop(o, c)); G.fillStyle = g; G.fillRect(0, 0, TW, TH); };
+const ramp = (c, a, b) => Math.min(1, Math.max(0, (c - a) / (b - a)));
+const sm = (k) => k * k * (3 - 2 * k);
+
+// 1 · office mockumentary: a big bald office guy slowly turns to the camera with a smug smirk while the camera pushes in
+const officeBuf = document.createElement('canvas'); officeBuf.width = TW; officeBuf.height = TH;
+const obx = officeBuf.getContext('2d');
+function chOffice(t) {
+  const c = t % 8;
+  const look = sm(ramp(c, 1.6, 2.2)), dip = sm(ramp(c, 1.9, 2.6)), smile = sm(ramp(c, 2.9, 4.6));
+  const zoom = 1 + 0.5 * sm(ramp(c, 2.0, 5.5));
+  G = obx;
+  const SK = '#efb994', SKD = '#d6966f', SKL = '#fbd6bb';
+  R(0, 0, TW, TH, '#cbc6ae'); R(0, 0, TW, 2, '#f4f2e6'); R(0, 2, TW, 1, '#a9a48e');
+  R(81, 4, 28, 32, '#8b8672'); R(82, 5, 26, 30, '#6d7f88'); for (let y = 6; y < 35; y += 2) R(82, y, 26, 1, '#dfe6e3');
+  R(5, 6, 20, 14, '#8a6440'); R(6, 7, 18, 12, '#c49a62'); R(8, 8, 5, 6, '#f6f1dc'); R(15, 9, 6, 4, '#f9e27a'); R(10, 15, 8, 3, '#9fc6e8');
+  R(4, 30, 18, 30, '#7f8280'); for (const y of [31, 41, 51]) { R(5, y, 16, 8, '#a2a5a2'); R(11, y + 3, 4, 1, '#5e615f'); }
+  R(90, 40, 22, 20, '#6a6f74'); R(92, 42, 18, 2, '#8a9096');                                            // cubicle wall
+  const br = Math.sin(t * 2) > 0 ? 0 : 1;
+  // shoulders and shirt
+  R(26, 49 + br, 60, 12, '#b9d3ea'); ell(56, 49 + br, 28, 5, '#b9d3ea'); ell(29, 55 + br, 8, 7, '#b9d3ea'); ell(83, 55 + br, 8, 7, '#b9d3ea');
+  R(30, 54 + br, 1, 6, '#9cbad6'); R(81, 54 + br, 1, 6, '#9cbad6');
+  ell(56, 41, 10, 5, SKD);                                                                                // neck
+  poly([[47, 44], [56, 49], [52, 53]], '#eef4fa'); poly([[65, 44], [56, 49], [60, 53]], '#eef4fa');      // collar
+  poly([[54, 47], [58, 47], [57, 50], [55, 50]], '#6e2a36'); poly([[55, 50], [57, 50], [59, 60], [53, 60]], '#7d3140');
+  // head (turned slightly away until he looks at us)
+  const hx = 56 - Math.round(2 * (1 - look));
+  ell(hx, 26, 15, 15, SK); ell(hx, 33, 13, 8, SK);
+  ell(hx - 15, 27, 2, 3, SKD); ell(hx + 15, 27, 2, 3, SKD);
+  R(hx - 15, 19, 3, 7, '#5a3d2c'); R(hx + 13, 19, 3, 7, '#5a3d2c');                                    // side hair, bald on top
+  R(hx - 5, 13, 7, 1, SKL); R(hx - 3, 14, 3, 1, SKL);                                                  // scalp shine
+  // chin tucks down, so the face slides lower and more of the bald head shows
+  const dy = Math.round(dip * 2);
+  if (dip > 0.5) R(hx - 2, 15, 4, 1, SKL);
+  // heavy brows sitting low over the eyes
+  for (const bx of [hx - 9, hx + 3]) { R(bx, 21 + dy, 6, 1, '#4a3326'); if (dip > 0.3) R(bx, 22 + dy, 6, 1, '#6a4a36'); }
+  // eyes: off to the side first, then up at the camera from under the brows (white showing below the pupil)
+  for (const ex of [hx - 6, hx + 6]) {
+    R(ex - 2, 24 + dy, 5, 3, '#ffffff');
+    if (look < 0.5) R(ex - 3, 25 + dy, 2, 2, '#2a1d16');
+    else R(ex - 1, 24 + dy, 2, 2, '#2a1d16');
+    R(ex - 2, 23 + dy, 5, 1, SKD);
+  }
+  R(hx + 1, 27 + dy, 1, 3, SKD); R(hx - 2, 30 + dy, 5, 1, SKD); P(hx - 1, 30 + dy, '#a8664c'); P(hx + 1, 30 + dy, '#a8664c'); // nose
+  if (smile > 0) { ell(hx - 9, 31 + dy, 3, 1, '#eba58c'); ell(hx + 9, 31 + dy, 3, 1, '#eba58c'); }
+  // mouth: a slow, even, closed-lip smile
+  const my = 34 + dy;
+  R(hx - 3, my, 7, 1, '#8a3e33');
+  if (smile < 0.3) { P(hx - 4, my, '#8a3e33'); P(hx + 4, my, '#8a3e33'); }
+  else { P(hx - 4, my - 1, '#8a3e33'); P(hx + 4, my - 1, '#8a3e33'); }
+  if (smile > 0.7) { P(hx - 5, my - 2, '#8a3e33'); P(hx + 5, my - 2, '#8a3e33'); P(hx - 6, my - 3, SKD); P(hx + 6, my - 3, SKD); }
+  R(hx - 2, my + 1, 5, 1, SKD); R(hx - 4, 38 + dy, 9, 1, SKD);                                           // lower lip, chin
+  G = tctx;
+  const w = TW / zoom, h = TH / zoom, sx = Math.min(TW - w, Math.max(0, 57 - w / 2)), sy = Math.min(TH - h, Math.max(0, 28 - h / 2));
+  tctx.imageSmoothingEnabled = false;
+  tctx.drawImage(officeBuf, sx, sy, w, h, 0, 0, TW, TH);
+  if (Math.sin(t * 5) > 0) { R(TW - 9, 3, 3, 3, '#ff3b3b'); }                                         // REC light
+  R(2, 2, 6, 1, '#ffffff'); R(2, 2, 1, 4, '#ffffff'); R(TW - 8, TH - 3, 6, 1, '#ffffff'); R(TW - 3, TH - 6, 1, 4, '#ffffff');  // camera frame corners
+  return 40;
+}
+
+// 2 · the tower: a girl with endless golden hair at the window, lanterns rising over the lake
+const LANTERNS = Array.from({ length: 30 }, (_, i) => ({ x: 34 + h3(i, 7, 1) * 78, s: 0.2 + h3(i, 8, 1) * 0.3, ph: h3(i, 9, 1) * 6, big: h3(i, 6, 1) < 0.35 }));
+function chTower(t) {
+  vgrad([[0, '#0e0b2a'], [0.5, '#2d1f55'], [0.74, '#5a3770'], [0.75, '#1d1840'], [1, '#0c0a22']]);
+  for (let i = 0; i < 28; i++) if (Math.sin(t * 2 + i * 2.3) > -0.3) P(h3(i, 1, 3) * TW, h3(i, 2, 3) * 38, '#d8d0ff');
+  for (let x = 34; x < TW; x++) R(x, 44 - Math.round(1.5 + 1.5 * Math.sin(x * 0.12)), 1, 2, '#1a1433');   // far shore
+  R(90, 34, 10, 10, '#1a1433'); R(92, 30, 2, 4, '#1a1433'); R(96, 28, 2, 6, '#1a1433'); R(94, 32, 1, 2, '#ffcf6a');   // castle
+  for (const L of LANTERNS) {
+    const y = 44 - ((t * L.s * 8 + L.ph * 9) % 46), x = L.x + Math.sin(t * 0.7 + L.ph) * 2, f = 0.8 + 0.2 * Math.sin(t * 5 + L.ph * 3);
+    if (L.big) { R(x - 1, y - 1, 4, 4, 'rgba(255,170,60,.35)'); R(x, y, 2, 3, '#ffb347'); P(x, y, '#fff1b0'); }
+    else R(x, y, 1, 2, `rgba(255,${180 + Math.round(50 * f)},90,1)`);
+    const ry = 90 - y; if (ry > 46 && ry < TH) R(x, ry, L.big ? 2 : 1, 1, `rgba(255,190,90,${0.45 * f})`);
+  }
+  for (let i = 0; i < 14; i++) R(36 + (h3(i, 4, 4) * 76 + t * 3) % 76, 48 + h3(i, 5, 4) * 11, 3, 1, 'rgba(160,140,230,.35)');
+  // boat
+  const bx = 70 + Math.sin(t * 0.5) * 4, by = 53 + Math.sin(t * 1.4) * 0.5;
+  R(bx, by, 14, 2, '#5a3a24'); R(bx + 2, by + 2, 10, 1, '#3e2818');
+  R(bx + 3, by - 4, 2, 4, '#6a4a8a'); R(bx + 3, by - 6, 2, 2, '#f0c8a8'); R(bx + 8, by - 4, 2, 4, '#c79bdb'); R(bx + 8, by - 6, 2, 2, '#f6d3bb'); R(bx + 8, by - 7, 2, 1, '#e9c34a');
+  // the tower
+  R(0, 52, 38, 8, '#1f3a2a'); ell(18, 54, 20, 3, '#24452f');
+  R(9, 14, 20, 40, '#8a7f98');
+  for (let y = 14; y < 54; y += 3) { R(9, y, 20, 1, '#6c6280'); for (let x = 9 + ((y / 3) % 2 ? 2 : 5); x < 29; x += 6) R(x, y, 1, 3, '#6c6280'); }
+  R(26, 14, 3, 40, '#706686');
+  poly([[6, 15], [32, 15], [19, -1]], '#5b3f8c'); poly([[19, -1], [19, 15], [32, 15]], '#4a3278'); R(6, 15, 26, 1, '#3b2766');
+  // window with her
+  ell(19, 21, 5, 4, '#3b2766'); R(14, 21, 11, 9, '#3b2766'); ell(19, 21, 4, 3, '#ffc76a'); R(15, 21, 9, 8, '#ffc76a');
+  R(16, 25, 7, 4, '#a77fd0');                                                                             // lilac dress
+  ell(19, 22, 2, 2, '#f6d3bb'); P(18, 22, '#3a5a2a'); P(20, 22, '#3a5a2a'); P(19, 24, '#d9757c');
+  R(16, 19, 7, 2, '#f2c94c'); R(16, 20, 1, 6, '#f2c94c'); R(22, 20, 1, 6, '#f2c94c');
+  R(14, 29, 11, 1, '#5b4a6e');
+  // the endless golden hair pouring down the wall and pooling on the grass
+  for (let y = 26; y < 55; y++) {
+    const k = (y - 26) / 29, x = 23 + k * 4 + Math.sin(t * 1.6 - y * 0.15) * k * 2.5;
+    R(x, y, 3, 1, '#f2c94c'); P(x + (y % 3 === 0 ? 0 : 2), y, '#c99a2a'); if (y % 4 === 1) P(x + 1, y, '#fff0a0');
+    if (y % 9 === 4) P(x + 1, y, '#ff8ab8');
+  }
+  ell(32, 55, 6, 2, '#f2c94c'); ell(32, 55, 3, 1, '#c99a2a'); P(30, 54, '#ff8ab8'); P(35, 55, '#fff0a0');
+  return 290;
+}
+
+// 3 · a snowman robot in a Santa hat and scarf: fist bump, then the fingers wiggle open
+function chRobot(t) {
+  vgrad([[0, '#45597a'], [1, '#26324a']]);
+  R(64, 6, 40, 26, '#2d3a55'); R(65, 7, 38, 24, '#6f8fb8'); R(83, 7, 2, 24, '#2d3a55'); R(65, 18, 38, 2, '#2d3a55');   // window
+  for (let i = 0; i < 6; i++) R(66 + i * 6, 22 - (i % 3) * 3, 4, 9 + (i % 3) * 3, '#3f557a');                           // city outside
+  R(0, 52, TW, 8, '#2a3550'); R(0, 52, TW, 1, '#3a4766');
+  const c = t % 6;
+  const ext = c < 1.5 ? sm(ramp(c, 0.8, 1.3)) : c < 3.8 ? 1 - 0.6 * sm(ramp(c, 1.5, 2.1)) : 0.4 * (1 - sm(ramp(c, 3.8, 4.5)));
+  const open = sm(ramp(c, 1.5, 1.8)) * (1 - sm(ramp(c, 3.5, 3.9)));
+  const bob = Math.round(Math.sin(t * 2) * 0.8);
+  const W = '#ffffff', S = '#d5dde6', E = '#14161a';                                                         // S is only a thin edge so white parts don't merge
+  // rounded rectangle, row by row, so the corners stay crisp pixels
+  const rr = (x, y, w, h, q, c) => { for (let k = 0; k < h; k++) { const d = Math.max(q - k - 0.5, q - (h - k) + 0.5, 0), n = Math.round(q - Math.sqrt(Math.max(0, q * q - d * d))); R(x + n, y + k, w - n * 2, 1, c); } };
+  rr(19, 41, 17, 18, 7, W); rr(38, 41, 17, 18, 7, W);                                                        // two big rounded legs
+  rr(10, 29 + bob, 10, 19, 5, W);                                                                            // other arm
+  rr(18, 25 + bob, 38, 25, 12, S); rr(19, 25 + bob, 36, 24, 12, W);                                         // plain round body
+  rr(23, 8 + bob, 28, 19, 9, W);                                                                             // small round white head, no ears
+  if (open > 0.3) { for (const x of [29, 41]) { P(x, 16 + bob, E); R(x + 1, 15 + bob, 2, 1, E); P(x + 3, 16 + bob, E); } }   // happy eyes after the bump
+  else { const bl = Math.sin(t * 1.3) > 0.96; for (const x of [30, 42]) R(x, (bl ? 16 : 14) + bob, 2, bl ? 1 : 3, E); }       // two small black eyes
+  R(27, 19 + bob, 3, 2, '#ffb3b3'); R(45, 19 + bob, 3, 2, '#ffb3b3');                                       // rosy cheeks
+  poly([[35, 16 + bob], [35, 21 + bob], [44, 20 + bob]], '#ff8a2a'); R(35, 20 + bob, 4, 1, '#d9661a');      // carrot nose
+  const sway = Math.round(Math.sin(t * 2 + 1));                                                              // Santa hat with a floppy tip
+  poly([[25, 10 + bob], [49, 10 + bob], [42, 3 + bob], [32, 1 + bob], [19, 6 + bob + sway], [20, 9 + bob + sway], [28, 6 + bob]], '#d8343f');
+  rr(23, 8 + bob, 28, 4, 2, '#fff3ea'); R(25, 12 + bob, 24, 1, S);
+  ell(18, 8 + bob + sway, 2, 2, '#fff3ea');
+  rr(22, 25 + bob, 30, 5, 2, '#d8343f'); for (let x = 25; x < 50; x += 5) R(x, 26 + bob, 2, 3, '#fff3ea');  // knitted scarf
+  rr(25, 29 + bob, 6, 10, 1, '#d8343f'); R(25, 35 + bob, 6, 2, '#fff3ea');
+  // reaching arm and fist
+  const fx = 58 + ext * 16, fy = 33 + bob;
+  rr(48, fy - 4, fx - 46, 9, 4, S); rr(48, fy - 4, fx - 46, 8, 4, W);
+  // our hand comes in from the right, bumps, then pulls back too
+  const hx = c < 1.5 ? TW + 10 - sm(ramp(c, 0.8, 1.3)) * (TW + 10 - (74 + 14)) : 88 + 12 * sm(ramp(c, 1.5, 2.1)) + 30 * sm(ramp(c, 3.8, 4.5));
+  R(hx + 4, fy - 4, 60, 9, '#2a2a33'); R(hx + 4, fy - 4, 2, 9, '#3a3a46');
+  // fingers fan out and wiggle (pointing back toward where the fists met)
+  const fingers = (px, dir, col, edge) => {
+    for (let i = 0; i < 5; i++) {
+      const a = (-1.1 + i * 0.55) * open + Math.sin(t * 20 + i * 1.7) * 0.35 * open, len = 2 + 8 * open;
+      const bx0 = px + dir * 4, by0 = fy + (i - 2);
+      ln(bx0, by0, bx0 + dir * Math.cos(a) * len, by0 + Math.sin(a) * len, edge, 2);
+      ln(bx0, by0 - 1, bx0 + dir * Math.cos(a) * len, by0 + Math.sin(a) * len - 1, col, 2);
+    }
+  };
+  if (open > 0.05) {
+    fingers(fx + 1, 1, W, S); ell(fx + 2, fy, 5, 5, S); ell(fx + 1, fy - 1, 4, 4, W);
+    fingers(hx, -1, '#f6d3bb', '#c98d6c'); ell(hx, fy, 5, 5, '#e0a985'); ell(hx - 1, fy - 1, 4, 4, '#f6d3bb');
+  } else {
+    ell(fx + 2, fy, 6, 5, S); ell(fx + 1, fy - 1, 5, 4, W);
+    ell(hx, fy, 5, 5, '#e0a985'); ell(hx - 1, fy - 1, 4, 4, '#f6d3bb'); for (let i = -3; i <= 3; i += 2) P(hx - 5, fy + i, '#c98d6c');
+  }
+  if (c > 1.3 && c < 1.55) { const cx = 81; R(cx - 4, fy, 9, 1, '#ffffff'); R(cx, fy - 4, 1, 9, '#ffffff'); R(cx - 1, fy - 1, 3, 3, '#ffe36a'); }   // bump flash
+  if (c > 1.5 && c < 2.5) {                                                                                   // the "explosion" sparks fly outward once
+    const k = ramp(c, 1.5, 2.5), r = 3 + k * 18;
+    for (let i = 0; i < 12; i++) { if (k > 0.7 && i % 2) continue; const a = i / 12 * Math.PI * 2; R(81 + Math.cos(a) * r, fy + Math.sin(a) * r * 0.7, 2, 2, i % 3 ? '#ffe36a' : '#ffffff'); }
+  }
+  return 205;
+}
+
+// 4 · a zoo party on a tropical beach: lion, zebra, hippo, giraffe and penguins dancing to the beat
+function arms(x, y, up, col, w = 2) {
+  if (up) { ln(x - 5, y, x - 9, y - 7, col, w); ln(x + 4, y, x + 7, y + 5, col, w); }
+  else { ln(x - 5, y, x - 8, y + 5, col, w); ln(x + 4, y, x + 8, y - 7, col, w); }
+}
+function lion(x, y, up) {
+  const B = '#e8a84a';
+  R(x - 4, y - 5, 3, 5, '#d89a3e'); R(x + 1, y - 5, 3, 5, '#d89a3e');
+  ln(x + 5, y - 6, x + 10, y - 11, B); ell(x + 10, y - 12, 1, 1, '#8a3e14');
+  arms(x, y - 14, up, B); ell(x, y - 11, 6, 7, B); ell(x, y - 10, 3, 5, '#f6d595');
+  ell(x, y - 22, 9, 8, '#9a4a18'); for (let a = 0; a < 12; a++) P(x + Math.cos(a / 2) * 10, y - 22 + Math.sin(a / 2) * 9, '#9a4a18');
+  ell(x, y - 21, 5, 5, '#f0b45a'); ell(x, y - 18, 3, 2, '#fbe0b0'); R(x - 1, y - 20, 3, 1, '#5a2a1a');
+  R(x - 3, y - 24, 2, 2, '#1a1a1a'); R(x + 2, y - 24, 2, 2, '#1a1a1a'); P(x - 3, y - 24, '#fff'); P(x + 2, y - 24, '#fff');
+}
+function zebra(x, y, up) {
+  const W = '#f4f4f0', K = '#1c1c22';
+  R(x - 3, y - 6, 2, 6, W); R(x + 2, y - 6, 2, 6, W); R(x - 3, y - 1, 2, 1, K); R(x + 2, y - 1, 2, 1, K); R(x - 3, y - 4, 2, 1, K); R(x + 2, y - 4, 2, 1, K);
+  arms(x, y - 14, up, W); ell(x, y - 11, 5, 7, W);
+  for (let k = 0; k < 6; k++) { R(x - 5, y - 16 + k * 2, 3, 1, K); R(x + 3, y - 16 + k * 2, 3, 1, K); }
+  ell(x, y - 24, 4, 6, W); for (let k = 0; k < 4; k++) { R(x - 4, y - 28 + k * 2, 2, 1, K); R(x + 3, y - 28 + k * 2, 2, 1, K); }
+  ell(x, y - 19, 3, 2, '#4a4a52'); P(x - 1, y - 19, K); P(x + 1, y - 19, K);
+  R(x - 2, y - 26, 2, 2, K); R(x + 1, y - 26, 2, 2, K); P(x - 2, y - 26, '#fff'); P(x + 1, y - 26, '#fff');
+  R(x - 4, y - 32, 2, 3, W); R(x + 3, y - 32, 2, 3, W); R(x - 1, y - 33, 3, 4, K);                         // ears + mohawk
+}
+function hippo(x, y, up) {
+  const B = '#9a8bb8', L = '#c4b6dc';
+  R(x - 6, y - 5, 4, 5, B); R(x + 3, y - 5, 4, 5, B);
+  arms(x + 1, y - 15, up, B, 3); ell(x, y - 12, 9, 8, B); ell(x, y - 11, 6, 6, L);
+  ell(x, y - 25, 7, 5, B); ell(x, y - 21, 7, 3, '#b9a6d4'); P(x - 3, y - 22, '#4a3a60'); P(x + 3, y - 22, '#4a3a60');
+  R(x - 4, y - 29, 2, 2, '#fff'); R(x + 3, y - 29, 2, 2, '#fff'); P(x - 3, y - 28, '#1a1a1a'); P(x + 3, y - 28, '#1a1a1a');
+  R(x - 6, y - 31, 2, 2, B); R(x + 5, y - 31, 2, 2, B); P(x + 6, y - 32, '#ff6fa0'); P(x + 7, y - 33, '#ff6fa0');   // little flower
+}
+function giraffe(x, y, up, t) {
+  const Y = '#f0c048', S = '#a0601e', sw = Math.round(Math.sin(t * 4) * 1.5);
+  R(x - 4, y - 11, 2, 11, Y); R(x + 3, y - 11, 2, 11, Y); R(x - 4, y - 1, 2, 1, S); R(x + 3, y - 1, 2, 1, S);
+  ell(x, y - 14, 6, 5, Y); for (const [a, b] of [[-3, -15], [1, -13], [3, -16], [-1, -11]]) R(x + a, y + b, 2, 2, S);
+  arms(x, y - 15, up, Y);
+  for (let i = 0; i < 22; i++) { const nx = x - 1 + Math.round(sw * i / 22); R(nx, y - 18 - i, 4, 1, Y); if (i % 5 === 2) R(nx + 1, y - 18 - i, 2, 2, S); }
+  const hx = x + sw + 1, hy = y - 41;
+  ell(hx + 1, hy, 4, 3, Y); ell(hx + 4, hy + 1, 2, 2, '#f6d995'); P(hx, hy - 1, '#1a1a1a');
+  R(hx - 1, hy - 6, 1, 3, Y); R(hx + 2, hy - 6, 1, 3, Y); P(hx - 1, hy - 6, S); P(hx + 2, hy - 6, S); R(hx - 3, hy - 2, 2, 1, Y);
+}
+function penguin(x, y, flap) {
+  ell(x, y - 4, 3, 4, '#1c1e26'); ell(x, y - 3, 2, 3, '#f4f4f0'); P(x - 1, y - 7, '#fff'); P(x + 1, y - 7, '#fff');
+  R(x - 1, y - 6, 2, 1, '#ff9a2a'); R(x - 2, y, 2, 1, '#ff9a2a'); R(x + 1, y, 2, 1, '#ff9a2a');
+  R(x - 4, y - 5 - (flap ? 2 : 0), 1, 3, '#1c1e26'); R(x + 4, y - 5 - (flap ? 0 : 2), 1, 3, '#1c1e26');
+}
+function chZoo(t) {
+  vgrad([[0, '#ff9a5c'], [0.38, '#ffd38a'], [0.39, '#3ab0c0'], [0.55, '#2a8aa8'], [0.56, '#f2d38a'], [1, '#e2bc6e']]);
+  ell(56, 18, 7, 5, '#fff3c0');
+  for (let i = 0; i < 10; i++) R((h3(i, 1, 9) * TW + t * 5) % TW, 26 + h3(i, 2, 9) * 6, 3, 1, 'rgba(255,255,255,.5)');
+  for (const [px, d] of [[4, 1], [108, -1]]) {                                                              // palm trees on the sides
+    for (let i = 0; i < 34; i++) R(px + d * Math.sin(i * 0.08) * 4, 58 - i, 3, 1, i % 3 ? '#8a5a30' : '#6e4524');
+    const tx = px + d * 3, ty = 24;
+    for (const [dx, dy, len] of [[-1, 0.1, 11], [1, 0.1, 11], [-1, 0.7, 8], [1, 0.7, 8], [0.3, -0.6, 6]])
+      for (let i = 0; i < len; i++) R(tx + dx * i, ty + dy * i + i * i / 16 + Math.sin(t * 2 + dx) * 0.6, 2, 2, '#2f8a3c');
+  }
+  const beat = t * 2.2, bounce = (i) => Math.round(Math.abs(Math.sin((beat + i * 0.25) * Math.PI)) * 2.5), up = (i) => Math.floor(beat + i * 0.5) % 2 === 0;
+  giraffe(90, 56 - bounce(3), up(3), t);
+  hippo(69, 56 - bounce(2), up(2));
+  zebra(46, 56 - bounce(1), up(1));
+  lion(24, 56 - bounce(0), up(0));
+  penguin(35, 59 - bounce(4), up(4)); penguin(57, 59 - bounce(5), up(5)); penguin(80, 59 - bounce(6), up(6));
+  for (let i = 0; i < 5; i++) {                                                                             // floating music notes
+    const k = (t * 0.6 + i / 5) % 1, nx = 12 + i * 22 + Math.sin(t * 2 + i) * 3, ny = 14 - k * 12;
+    R(nx, ny, 1, 4, '#ffffff'); R(nx - 2, ny + 3, 2, 2, '#ffffff'); P(nx + 1, ny, '#ffffff');
+  }
+  return 30;
+}
+
+// 5 · a chubby midnight-dark dragon with burgundy wings and a knitted scarf, flying over sea stacks
+function wing(sx, sy, f, col, bone, k) {
+  const lift = f * 18 * k, C = [sx, sy];
+  const t1 = [sx + 13 * k, sy - lift + 3], t2 = [sx + 1, sy - lift * 1.2 - 2], t3 = [sx - 13 * k, sy - lift * 0.85 + 3];
+  const mid = (a, b) => [(a[0] + b[0]) / 2 * 0.72 + C[0] * 0.28, (a[1] + b[1]) / 2 * 0.72 + C[1] * 0.28];
+  poly([[sx - 6, sy + 1], t3, mid(t3, t2), t2, mid(t2, t1), t1, [sx + 6, sy + 1]], col);
+  for (const tp of [t1, t2, t3]) ln(sx, sy, tp[0], tp[1], bone);
+}
+function chDragon(t) {
+  vgrad([[0, '#1e3556'], [0.45, '#5f86b0'], [0.7, '#e0b49a'], [0.71, '#2b4f6e'], [1, '#173248']]);
+  ell(86, 41, 6, 3, '#ffe0a0');
+  for (let i = 0; i < 6; i++) {                                                                            // clouds rushing past
+    const cx = ((h3(i, 1, 6) * 200 - t * (14 + i * 3)) % 150 + 150) % 150 - 30, cy = 5 + h3(i, 2, 6) * 30;
+    R(cx, cy, 18, 3, 'rgba(255,255,255,.55)'); R(cx + 4, cy - 2, 10, 2, 'rgba(255,255,255,.55)');
+  }
+  for (let i = 0; i < 5; i++) {                                                                            // sea stacks
+    const w = 7 + h3(i, 3, 6) * 7, hgt = 14 + h3(i, 4, 6) * 14, x = ((i * 34 - t * 18) % 170 + 170) % 170 - 25;
+    R(x, 43 - hgt, w, hgt + 6, '#3c474c'); R(x, 43 - hgt, w, 2, '#4f8a4a'); R(x + w - 2, 43 - hgt, 2, hgt, '#2c3538');
+  }
+  for (let i = 0; i < 18; i++) R(((h3(i, 5, 6) * TW - t * 30) % TW + TW) % TW, 45 + h3(i, 6, 6) * 14, 4, 1, 'rgba(255,255,255,.35)');
+  const bx = Math.round(48 + Math.sin(t * 0.5) * 6), by = Math.round(28 + Math.sin(t * 1.6) * 3), f = Math.sin(t * 5);
+  const C1 = '#2d2945', C2 = '#1c1930', CR = '#e6c88e', HN = '#fff4d6', SC = '#d8343f', SL = '#fff3ea';
+  wing(bx - 1, by - 5, f, '#5c2036', '#7d3148', 0.8);                                                        // far wing
+  for (let i = 0; i < 12; i++) {                                                                           // thick curly tail
+    const s = i < 4 ? 6 : i < 8 ? 4 : 2;
+    R(bx - 12 - i * 2, by + 1 - s / 2 - i * i * 0.07 + Math.sin(t * 4 - i * 0.45) * i * 0.14, 3, s, i % 3 ? C1 : C2);
+  }
+  const ex = bx - 37, ey = by - 9 + Math.sin(t * 4 - 5) * 1.6;
+  poly([[ex, ey - 4], [ex + 5, ey], [ex, ey + 5], [ex - 6, ey]], '#ffc23d');                                // gold leaf at the tip
+  ell(bx - 6, by + 8, 3, 2, C2); ell(bx + 5, by + 8, 3, 2, C2);                                             // little feet
+  ell(bx, by + 1, 13, 8, C1); ell(bx + 2, by + 4, 9, 5, CR); for (let i = 0; i < 4; i++) R(bx - 3 + i * 4, by + 3, 1, 5, '#b8965a');   // round body, striped belly
+  for (let i = 0; i < 5; i++) poly([[bx - 12 + i * 5, by - 5], [bx - 10 + i * 5, by - 10], [bx - 7 + i * 5, by - 5]], '#ffc23d');          // back spikes
+  ell(bx + 18, by - 6, 8, 7, C1); ell(bx + 25, by - 3, 5, 4, CR);                                           // big head, cream muzzle
+  poly([[bx + 12, by - 11], [bx + 9, by - 19], [bx + 16, by - 12]], HN); poly([[bx + 18, by - 12], [bx + 18, by - 20], [bx + 23, by - 11]], HN);   // horns
+  R(bx + 18, by - 9, 4, 4, '#ffffff'); R(bx + 20, by - 8, 2, 3, '#2b1a3a');                                 // eye
+  P(bx + 28, by - 5, C2); R(bx + 23, by - 1, 5, 1, C2); ell(bx + 17, by - 3, 1, 1, '#ff9d8a');              // nostril, smile, blush
+  R(bx + 9, by - 1, 10, 3, SC); for (let i = 0; i < 4; i++) P(bx + 10 + i * 3, by, SL);                    // scarf
+  for (let i = 0; i < 7; i++) R(bx + 9 - i * 2, by - 1 + Math.sin(t * 9 - i * 0.8) * (1 + i * 0.25), 2, 3, i % 3 === 2 ? SL : SC);
+  wing(bx - 2, by - 3, f, '#8e3049', '#c9606c', 1.05);                                                       // near wing
+  return 210;
+}
+
+// 6 · the old beating heart
+function chHeart(t) {
+  const hue = 225 + 35 * Math.sin(t * 0.25);
+  vgrad([[0, `hsl(${hue},45%,14%)`], [1, `hsl(${hue + 50},50%,28%)`]]);
+  for (let i = 0; i < 36; i++) { const tw = 0.5 + 0.5 * Math.sin(t * 2 + i * 1.7); if (tw > 0.4) R(h3(i, 1, 1) * TW, h3(i, 2, 2) * TH, 1, 1, `rgba(255,240,220,${tw * 0.8})`); }
+  const beat = t % 1.4, s = (beat < 0.12 || (beat > 0.25 && beat < 0.37)) ? 5 : 4;
+  sprite(HEART, Math.floor(TW / 2 - 3.5 * s), Math.floor(TH / 2 - 3 * s), { X: '#ff6f9c' }, s);
+  return hue;
+}
+
+const CHANNELS = [
+  { name: 'The Office', draw: chOffice },
+  { name: 'Рапунцель', draw: chTower },
+  { name: 'Робот', draw: chRobot },
+  { name: 'Мадагаскар', draw: chZoo },
+  { name: 'Олух', draw: chDragon },
+  { name: 'Сердечко', draw: chHeart },
+];
+const tv = { ch: 0, switchedAt: -99 };
+function nextChannel() { tv.ch = (tv.ch + 1) % CHANNELS.length; tv.switchedAt = performance.now() / 1000; }
+function drawTV(t) {
+  G = tctx;
+  const now = performance.now() / 1000, since = now - tv.switchedAt;
+  let hue;
+  if (since < 0.28) {                                                       // a burst of static between channels
+    for (let y = 0; y < TH; y += 2) for (let x = 0; x < TW; x += 2) { const v = (Math.random() * 200) | 0; R(x, y, 2, 2, `rgb(${v},${v},${v})`); }
+    hue = 0;
+  } else hue = CHANNELS[tv.ch].draw(t);
+  G = tctx;
+  if (since < 1.6) {                                                        // channel number in the corner
+    tctx.font = '8px monospace'; tctx.textBaseline = 'top';
+    const label = `КАНАЛ ${tv.ch + 1} ${CHANNELS[tv.ch].name}`;
+    tctx.fillStyle = 'rgba(0,0,0,.55)'; tctx.fillRect(2, 2, tctx.measureText(label).width + 4, 10);
+    tctx.fillStyle = '#7dff8a'; tctx.fillText(label, 4, 3);
+  }
+  tvTex.needsUpdate = true;
+  return hue;
+}
+
+/* ================= the couch (from the photo) ================= */
+function chainPattern(u, v) {
+  // black & gold interlocking rings on dark grey
+  const row = Math.floor(v / 5), uu = u + (row & 1 ? 3 : 0);
+  const col = Math.floor(uu / 6), lu = ((uu % 6) + 6) % 6, lv = ((v % 5) + 5) % 5;
+  const d = ((lu + 0.5 - 3) / 2.7) ** 2 + ((lv + 0.5 - 2.5) / 2.2) ** 2;
+  if (d > 0.42 && d < 1.1) return ((col + row) & 1) ? 0xbf9f5f : 0x111114;
+  return 0x3b3a37;
+}
+const CDX = -7;   // couch is shifted this far away from the window wall
+{
+  const v = new Vox();
+  // short dark wooden feet
+  for (const [x, z] of [[-32, 18], [-32, 36], [-2, 36], [46, 36], [46, -2], [28, -2], [28, 16]]) v.fill(x, 0, z, x + 2, 1, z + 2, 0x2a1d15);
+  // base: long part along the back + chaise along the window wall
+  v.shape(-24, 1, -2, 48, 6, 38, (x, y, z) => z >= 18 || x >= 28, fabD, { top: false });
+  // low wide box armrest on the left
+  v.shape(-32, 1, 18, -24, 14, 38, () => true, fab);
+  // back frame
+  v.fill(-24, 6, 34, 44, 14, 38, fabD);
+  // seat cushions
+  v.shape(-24, 6, 18, 2, 9, 34, () => true, fab);
+  v.shape(2, 6, 18, 28, 9, 34, () => true, fab);
+  v.shape(28, 6, 16, 43, 9, 34, () => true, fab);
+  v.shape(28, 6, -2, 48, 9, 16, () => true, fab);
+  // chaise: low outer back along the window wall, with a quilted panel
+  v.shape(43, 6, 6, 48, 15, 38, () => true, fab);
+  for (let y = 8; y < 14; y++) for (let z = 10; z < 32; z++)
+    v.recolor(43, y, z, ((((y + z) % 4) + 4) % 4 === 0 || (((y - z) % 4) + 4) % 4 === 0) ? 0x38393f : 0x2b2c31);
+  // big puffy back cushions
+  v.ellipsoid(-13.5, 16, 31, 10.5, 7.5, 3.6, fab);
+  v.ellipsoid(4.5, 13.5, 31, 8.5, 5, 3.6, fab);
+  v.ellipsoid(4.5, 20.5, 32.3, 8, 3.8, 3, fab);
+  // two small dark pillows at the corner
+  v.shape(14, 9, 27, 22, 16, 32, () => true, (x, y, z) => pick([0x2b2c32, 0x303137], x, y, z));
+  v.shape(22, 9, 26, 29, 15, 31, () => true, (x, y, z) => pick([0x2b2c32, 0x303137], x, y, z));
+  // the gold/black chain-pattern pillows leaning on the wall
+  for (let x = -26; x < -8; x++) for (let y = 14; y < 31; y++) for (let z = 36; z < 39; z++) {
+    const edge = x === -26 || x === -9 || y === 14 || y === 30;
+    if (edge && (x === -26 || x === -9) && (y === 14 || y === 30)) continue;
+    v.set(x, y, z, edge ? 0x2b2a27 : chainPattern(x, y));
+  }
+  for (let x = 28; x < 42; x++) for (let y = 14; y < 29; y++) for (let z = 35; z < 38; z++) {
+    const edge = x === 28 || x === 41 || y === 14 || y === 28;
+    if (edge && (x === 28 || x === 41) && (y === 14 || y === 28)) continue;
+    v.set(x, y, z, edge ? 0x2b2a27 : chainPattern(x + 3, y));
+  }
+  // puffy headrest cushion in the chaise corner (where we lie)
+  v.ellipsoid(35.5, 14, 31, 7.5, 5.5, 3.6, fab);
+  addVox(v).position.x = CDX;
+}
+
+/* ================= her phone on the armrest (tap: 5 seconds of music) ================= */
+const phone = new THREE.Group();
+const phoneScreenMat = new THREE.MeshBasicMaterial({ color: 0x0b0c12 });
+{
+  const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); phone.add(m); return m; };
+  const pink = new THREE.MeshLambertMaterial({ color: 0xff7eb6, emissive: 0x4a1a30 });
+  // pink case: a cross of two boxes gives it stepped pixel corners; only its rim shows around the screen
+  box(3.1, 0.4, 5.6, pink, 0, 0.2, 0).castShadow = true;
+  box(2.7, 0.4, 5.95, pink, 0, 0.2, 0).castShadow = true;
+  box(2.6, 0.1, 5.4, phoneScreenMat, 0, 0.42, 0);
+  box(0.8, 0.06, 0.25, new THREE.MeshBasicMaterial({ color: 0x000000 }), 0, 0.49, 2.2);
+  // slightly larger invisible target, so a finger can hit it
+  box(5, 2, 8, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), 0, 1, 0);
+  phone.position.set(45.5 + CDX, 15, 17);
+  phone.rotation.y = 0.12;
+  scene.add(phone);
+}
+const PHONE_SECONDS = 5;
+const phoneAudio = new Audio('miau.mp3');
+phoneAudio.preload = 'auto';
+let phoneTimer = 0, phoneRun = 0;
+function stopPhone() { clearTimeout(phoneTimer); phoneAudio.pause(); phoneScreenMat.color.set(0x0b0c12); }
+function playPhone() {                                       // tapping again starts it over
+  const run = ++phoneRun;
+  stopPhone();
+  phoneAudio.currentTime = 0;
+  phoneScreenMat.color.set(0xffd9ec);                        // the screen lights up while it plays
+  phoneAudio.play().then(() => {
+    if (run === phoneRun) phoneTimer = setTimeout(stopPhone, PHONE_SECONDS * 1000);
+  }).catch(() => { if (run === phoneRun) stopPhone(); });
+  try { window.Telegram?.WebApp?.HapticFeedback?.impactOccurred('light'); } catch (e) {}
+  try { navigator.vibrate?.(12); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) { phoneRun++; stopPhone(); } });
+
+/* ================= coffee table (light oak) ================= */
+const mugTops = [];
+{
+  const v = new Vox();
+  v.shape(-16, 8, 0, 8, 10, 13, () => true, oak, { top: true });
+  v.fill(-16, 0, 0, -14, 8, 13, oak);
+  v.fill(6, 0, 0, 8, 8, 13, oak);
+  v.fill(-14, 2, 1, 6, 3, 12, oak);
+  v.fill(-14, 3, 9, -6, 4, 11, 0x2f6fd0);                    // magazine on the shelf
+  // water bottle (left), yellow cookie box (right), plate of cookies: chocolate ones on the left, plain on the right (as seen from the TV)
+  v.fill(-10, 10, 2, -8, 16, 4, (x, y) => y === 15 ? 0x2f6fd0 : 0xa8d8f2);
+  v.fill(-1, 10, 2, 3, 15, 5, (x, y, z) => (y === 12) ? 0xffffff : 0xf2c230);
+  v.fill(-9, 10, 6, -1, 11, 13, 0xeeebe5);                                  // plate
+  const cookie = (x0, z0, choc) => v.fill(x0, 11, z0, x0 + 2, 12, z0 + 2, (x, y, z) =>
+    choc ? (h3(x, y, z) < 0.3 ? 0x3e2014 : 0x4f2a19) : (h3(x, y, z) < 0.3 ? 0xc98f45 : 0xdba65a));
+  cookie(-9, 7, false); cookie(-9, 10, false); cookie(-7, 8, false);         // (seen from the TV side, +x is the left)
+  cookie(-4, 7, true); cookie(-5, 10, true); cookie(-3, 10, true);
+  function mug(x0, z0, body, band, cocoa) {
+    for (let x = x0; x < x0 + 3; x++) for (let z = z0; z < z0 + 3; z++) for (let y = 10; y < 13; y++) {
+      const center = x === x0 + 1 && z === z0 + 1;
+      if (center && y === 12) continue;
+      if (center && y === 11) { v.set(x, y, z, cocoa); continue; }
+      v.set(x, y, z, y === 11 ? band : body);
+    }
+    v.set(x0 + 3, 11, z0 + 1, body);
+    mugTops.push(new THREE.Vector3(x0 + 1.5, 12.5, z0 + 1.5));
+  }
+  mug(-15, 7, 0x1560bd, 0x2f78d4, 0x5a3220);                                 // two matching blue (#1560BD) mugs of cocoa
+  mug(3, 8, 0x1560bd, 0x2f78d4, 0x5a3220);
+  addVox(v);
+}
+
+/* ================= christmas tree (corner by the curtains) ================= */
+const TX = 40, TZ = -31;
+let treeMesh, ballMesh;
+function treeR(y) {
+  const tiers = [[4, 18, 8.5, 3.5], [14, 28, 6.8, 2.5], [24, 38, 5.2, 0.6]];
+  let r = -1;
+  for (const [a, b, r0, r1] of tiers) if (y >= a && y < b) r = Math.max(r, r0 + (r1 - r0) * (y - a) / (b - a));
+  return r;
+}
+{
+  const v = new Vox();
+  const GREEN = [0x1f5a32, 0x24693a, 0x2e7a44, 0x1a4d2b, 0x2a7040];
+  for (let y = 4; y < 38; y++) {
+    const r = treeR(y);
+    for (let dx = -10; dx <= 10; dx++) for (let dz = -10; dz <= 10; dz++) {
+      const x = TX + dx, z = TZ + dz;
+      if (x >= 48 || z < -40) continue;
+      const d = Math.hypot(dx + 0.5, dz + 0.5);
+      if (d > r + (h3(dx, y, dz) - 0.5) * 1.4) continue;
+      const surf = d > r - 1.3;
+      const o = h3(x, y + 7, z);
+      v.set(x, y, z, surf && o > 0.055 && o < 0.07 ? 0xd9b54a : pick(GREEN, x, y, z));
+    }
+  }
+  // small red baubles (1.5 voxels wide) on the outside of the branches
+  const balls = [];
+  for (let i = 0; i < 400 && balls.length < 30; i++) {
+    const y = 6 + h3(i, 11, 3) * 30, ang = h3(i, 12, 3) * Math.PI * 2, r = treeR(Math.floor(y));
+    if (r < 1) continue;
+    const c = new THREE.Vector3(TX + Math.cos(ang) * (r + 0.3), y, TZ + Math.sin(ang) * (r + 0.3));
+    if (c.x + 1 > 47.5 || c.z - 1 < -39.5) continue;
+    if (balls.some(b => b.distanceTo(c) < 4.5)) continue;
+    balls.push(c);
+  }
+  // green X stand + pole
+  v.fill(TX - 1, 0, TZ - 1, TX + 1, 5, TZ + 1, 0x2f5f3a);
+  for (let s = 1; s <= 5; s++) for (const [dx, dz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]])
+    v.set(TX + (dx > 0 ? s : -1 - s), 0, TZ + (dz > 0 ? s : -1 - s), 0x2f5f3a);
+  // a red bauble that fell on the floor (like in the photo)
+  v.fill(TX - 7, 0, TZ + 6, TX - 5, 2, TZ + 8, 0xc81e2e);
+  treeMesh = addVox(v);
+  // baubles get a touch of their own glow so they read in the dim room
+  ballMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 1.5, 1.5),
+    new THREE.MeshLambertMaterial({ color: 0xe8283c, emissive: 0x4a0a10 }), balls.length);
+  const m4 = new THREE.Matrix4();
+  balls.forEach((c, i) => { m4.makeTranslation(c.x, c.y, c.z); ballMesh.setMatrixAt(i, m4); });
+  ballMesh.castShadow = true;
+  scene.add(ballMesh);
+}
+const star = new THREE.Group();
+const starMat = GLOW.clone();
+{
+  const P = ['....X....', '....X....', '...XXX...', 'XXXXXXXXX', '.XXXXXXX.', '..XXXXX..', '..XX.XX..', '.XX...XX.', '.X.....X.'];
+  const v = new Vox();
+  P.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === 'X') v.set(c - 4, 8 - r, 0, (r > 2 && r < 6 && c > 2 && c < 6) ? 0xfff2a8 : 0xffd54a); }));
+  const m = addVox(v, { mat: starMat, cast: false, receive: false, parent: star });
+  m.geometry.translate(-0.5, -4, -0.5);
+  m.scale.setScalar(0.6);
+  star.position.set(TX, 40.5, TZ);
+  scene.add(star);
+}
+
+/* ================= Christmas lights: strings of classic bulbs spiralling round the tree ================= */
+// classic old-fashioned string colours, repeating along each string like real C9 bulbs
+const BULB_COLS = [0xff2a2a, 0x2bff5a, 0xffb020, 0x3a7bff, 0xff4fb8, 0xffe7a8].map(h => new THREE.Color(h));
+const STRANDS = 3, PER_STRAND = 62, TURNS = 4.2;
+const treeBulbs = (() => {
+  const pts = [], info = [];
+  for (let s = 0; s < STRANDS; s++) for (let i = 0; i < PER_STRAND; i++) {
+    const u = (i + 0.5) / PER_STRAND, y = 5.5 + u * 31.5;
+    const r = treeR(Math.floor(y));
+    if (r < 0) continue;
+    const ang = (s / STRANDS) * Math.PI * 2 + u * TURNS * Math.PI * 2 + Math.sin(u * 23 + s) * 0.08;
+    const sag = Math.sin(i * 1.9) * 0.35;                                      // strings droop a little between branches
+    const p = new THREE.Vector3(TX + Math.cos(ang) * (r + 0.45), y + sag, TZ + Math.sin(ang) * (r + 0.45));
+    if (p.x > 47.5 || p.z < -39.5) continue;
+    pts.push(p);
+    info.push({ u, s, c: (i + s * 2) % BULB_COLS.length, ph: h3(s, i, 4) * Math.PI * 2, sp: 1.3 + h3(i, s, 5) * 2.2 });
+  }
+  const im = new THREE.InstancedMesh(new THREE.BoxGeometry(0.7, 1.0, 0.7), new THREE.MeshBasicMaterial({ toneMapped: false }), pts.length);
+  const m4 = new THREE.Matrix4();
+  pts.forEach((p, i) => { m4.makeTranslation(p.x, p.y, p.z); im.setMatrixAt(i, m4); im.setColorAt(i, BULB_COLS[info[i].c]); });
+  im.userData = { info, pts };
+  scene.add(im);
+  return im;
+})();
+// soft pixel glow halo around every bulb (additive points), plus a big warm one on the star
+const haloTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 16;
+  const g = c.getContext('2d');
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const d = Math.hypot(x + 0.5 - 8, y + 0.5 - 8) / 8;
+    const a = d < 0.25 ? 1 : d < 0.5 ? 0.45 : d < 0.8 ? 0.16 : 0;               // stepped rings = pixel-art glow
+    g.fillStyle = `rgba(255,255,255,${a})`; g.fillRect(x, y, 1, 1);
+  }
+  const t = new THREE.CanvasTexture(c); t.magFilter = t.minFilter = THREE.NearestFilter; return t;
+})();
+const haloGeo = new THREE.BufferGeometry();
+haloGeo.setAttribute('position', new THREE.Float32BufferAttribute(treeBulbs.userData.pts.flatMap(p => [p.x, p.y, p.z]), 3));
+haloGeo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(treeBulbs.count * 3), 3));
+const haloMat = new THREE.PointsMaterial({ map: haloTex, vertexColors: true, transparent: true, depthWrite: false,
+  blending: THREE.AdditiveBlending, size: 4, sizeAttenuation: true, toneMapped: false });
+const halos = new THREE.Points(haloGeo, haloMat);
+scene.add(halos);
+const starHaloMat = new THREE.PointsMaterial({ map: haloTex, color: 0xffd36a, transparent: true, depthWrite: false,
+  blending: THREE.AdditiveBlending, size: 10, toneMapped: false });
+const starHalo = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([TX, 41, TZ], 3)), starHaloMat);
+scene.add(starHalo);
+
+/* ================= garland: warm strings hanging from the curtain rail over the top half (tap: on/off) ================= */
+const garland = (() => {
+  const g = new THREE.Group(), X = 44.55, TOP = 53, MID = 27.5;               // the curtains span y 2..53, so MID is half the height
+  const bulbs = [], wires = [], N = 19;
+  for (let i = 0; i < N; i++) {
+    const z = -37 + i * (43 / (N - 1));
+    const end = MID + [0, 3.2, 1.2, 4.4][i % 4];                              // uneven ends, never below the middle
+    wires.push([z, (TOP + end) / 2, TOP - end]);
+    for (let y = end; y < TOP - 0.8; y += 2.7) bulbs.push([X, y, z]);
+  }
+  const wireMat = new THREE.MeshBasicMaterial({ color: 0x8a7350 });
+  const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffdc9a, toneMapped: false });
+  const m4 = new THREE.Matrix4();
+  const wm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.14, 1, 0.14), wireMat, wires.length);
+  wires.forEach(([z, y, len], i) => wm.setMatrixAt(i, m4.makeScale(1, len, 1).setPosition(X + 0.1, y, z)));
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, 43.5), wireMat);
+  rail.position.set(X + 0.1, TOP, -15.5);
+  const bm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.55, 0.75, 0.55), bulbMat, bulbs.length);
+  bulbs.forEach((b, i) => bm.setMatrixAt(i, m4.makeTranslation(...b)));
+  const glowMat = new THREE.PointsMaterial({ map: haloTex, color: 0xffb04a, transparent: true, opacity: 0.5, depthWrite: false,
+    blending: THREE.AdditiveBlending, size: 4, toneMapped: false });
+  const glow = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(bulbs.flat(), 3)), glowMat);
+  // invisible tap target over the whole garland, so you don't have to hit a single bulb
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(0.4, TOP - MID + 2, 45), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+  hit.position.set(X, (TOP + MID) / 2, -15.5);
+  g.add(wm, rail, bm, glow, hit);
+  scene.add(g);
+  return { g, glowMat, bulbMat, on: true, level: 1 };
+})();
+
+/* ================= the two of us, lying on the couch ================= */
+const SKIN_BLUSH = 0xf2a0a0, MOUTH = 0xc46a64;
+function buildPerson(o) {
+  const body = new Vox(), head = new Vox();
+  const sw = (x, y, z) => {
+    if (y === 7) return 0xf1ece2;
+    if (y === 6) return ((x + z) & 1) ? o.sweater : 0xf1ece2;
+    if (y === 8) return shade(o.sweater, 0.85);
+    return h3(x, y, z) < 0.15 ? shade(o.sweater, 0.92) : o.sweater;
+  };
+  let arm = (x, y, z) => h3(x, y, z) < 0.15 ? shade(o.sweater, 0.9) : o.sweater;
+  let top = sw;
+  if (o.hoodie) {
+    const HB = 0x1f1f27, SILVER = 0xd3d6dc, grom = new Set(['-2,6,-2', '1,3,-2', '-2,2,-2', '-4,6,-2', '3,4,-2', '9,6,-4', '-8,6,-4']);
+    top = (x, y, z) => {
+      if (grom.has(`${x},${y},${z}`)) return SILVER;
+      if (o.necklace && z === -2 && ((y === 8 && (x === -2 || x === 1)) || (y === 7 && x === -1))) return 0xe8e4dc;  // necklace + pendant
+      if (z === -2 && x === 0) return y === 8 ? 0xe9ebef : SILVER;        // zipper + pull
+      if (y === 0) return 0x2b2b35;                                          // ribbed hem
+      if (y === 8 && (x === -1 || x === 1)) return 0x2b2b35;                 // hood edge at the neck
+      return h3(x, y, z) < 0.18 ? 0x181820 : HB;
+    };
+    arm = (x, y, z) => grom.has(`${x},${y},${z}`) ? SILVER : (h3(x, y, z) < 0.18 ? 0x181820 : HB);
+  }
+  if (o.cream) {
+    const CR = 0xece5d6, CRS = 0xddd5c3, STR = 0xfbf9f3;
+    top = (x, y, z) => {
+      if (z === -2 && (x === -2 || x === 1) && y >= 3 && y <= 8) return y === 3 ? 0xd8d2c6 : STR;   // drawstrings + tips
+      if (y === 8 && (z === -2 || z === 1)) return CRS;                                           // hood around the neck
+      if (y === 0) return CRS;                                                                     // ribbed hem
+      if (y >= 1 && y <= 3 && z === -2 && x >= -2 && x <= 1) return y === 3 ? CRS : CR;           // kangaroo pocket
+      return h3(x, y, z) < 0.18 ? CRS : CR;
+    };
+    arm = (x, y, z) => h3(x, y, z) < 0.15 ? CRS : CR;
+  }
+  body.fill(-3, 0, -2, 3, 9, 2, top);
+  // arms: o.reach = -1 (left arm) or +1 (right arm) reaches across in front, toward the other person
+  for (const side of [-1, 1]) {
+    if (o.reach === side) {
+      const [a0, a1] = side < 0 ? [-12, -3] : [3, 12];
+      body.fill(a0, 5, -4, a1, 7, -2, arm);
+      const hx = side < 0 ? -13 : 12;
+      body.fill(hx, 5, -4, hx + 1, 7, -2, o.skin);
+      if (o.watch) { const wx = side < 0 ? -12 : 11; body.fill(wx, 5, -4, wx + 1, 7, -2, 0x1d1e22); body.set(wx, 7, -3, 0xb9c0c8); body.set(wx, 6, -5, 0x9fb0c0); }
+    } else {
+      const [a0, a1] = side < 0 ? [-5, -3] : [3, 5];
+      body.fill(a0, 2, -2, a1, 9, 1, arm);
+    }
+  }
+
+  head.fill(-4, 0, -4, 4, 8, 4, o.skin);
+  head.set(-3, 2, -4, SKIN_BLUSH); head.set(2, 2, -4, SKIN_BLUSH);
+  head.set(-1, 1, -4, o.mouth || MOUTH); head.set(0, 1, -4, o.mouth || MOUTH);
+  if (o.brows) for (const bx of [-3, -2, 1, 2]) head.set(bx, 6, -4, o.brows);
+  const H = o.hairFn || ((x, y, z) => pick(o.hair, x, y, z));
+  if (o.wavy) {
+    // long wavy hair, centre part, no bangs; strands frame the face and fall over the shoulders
+    const L = o.len || 10, FL = o.frontLen ?? 7, B = o.bottom ?? -L;   // B = lowest row of hair
+    for (let x = -7; x <= 6; x++) for (let y = -10; y <= 9; y++) for (let z = -5; z <= 4; z++) {
+      if (x >= -4 && x <= 3 && y >= 0 && y <= 7 && z >= -4 && z <= 3) continue;
+      const w = (Math.floor((y + 40) / 2) & 1);                   // wave: strands step in and out
+      let hair = false;
+      const Bx = o.ragged ? B - (h3(x, 77, z) < 0.45 ? 1 : 0) - (h3(x, 78, z) < 0.12 ? 1 : 0) : B;   // uneven, wavy ends
+      if (y === 8 && x >= -4 && x <= 3 && z >= -4 && z <= 3) hair = true;
+      if (y >= Math.max(0, Bx) && y <= 7 && (x === -5 || x === 4) && z >= -4 && z <= 3) hair = true;
+      if (y >= Math.max(0, Bx) && y <= 7 && z === 4 && x >= -4 && x <= 3) hair = true;
+      if (y < 0 && y >= B + (x & 1) && z >= 2 && z <= 4 && x >= -5 - w && x <= 4 + w) hair = true;   // back
+      if (y < 0 && y >= -FL && (z === -3 || z === -4) && (x === -5 + w || x === -4 + w || x === 3 - w || x === 4 - w)) hair = true; // front strands
+      if (L > 5 && y < 0 && y >= -3 && z >= -2 && z <= 1 && (x === -6 || x === 5)) hair = true;    // over the shoulders
+      if (o.volume) {                                                  // fuller, flowing shape that flips out at the ends
+        if (y === 9 && x >= -4 && x <= 3 && z >= -3 && z <= 3) hair = true;
+        if (y >= B && y <= 5 && (x === -6 || x === 5) && z >= -3 && z <= 3) hair = true;
+        if (y >= B && y <= B + 1 && (x === -7 || x === 6) && z >= -2 && z <= 3) hair = true;
+        if (y >= B && y <= 6 && z === 4 && x >= -5 && x <= 4) hair = true;
+      }
+      if (hair) head.set(x, y, z, H(x, y, z));
+    }
+    // hairline + temples framing the face (curtain: forehead shows at the middle part)
+    for (let x = -4; x <= 3; x++) if (!(o.curtain && (x === -1 || x === 0))) head.set(x, 7, -4, H(x, 7, -4));
+    for (const x of [-4, 3]) for (let y = 3; y <= 6; y++) head.set(x, y, -4, H(x, y, -4));
+    // tiny pearl clips
+    if (o.clips) { head.set(-3, 8, -4, 0xf6f1e7); head.set(2, 8, -4, 0xf6f1e7); }
+  } else {
+  const sideMin = o.long ? -5 : 3, backMin = o.long ? -7 : 1;
+  for (let x = -5; x <= 4; x++) for (let y = -8; y <= 8; y++) for (let z = -5; z <= 4; z++) {
+    const inHead = x >= -4 && x <= 3 && y >= 0 && y <= 7 && z >= -4 && z <= 3;
+    if (inHead) continue;
+    let hair = false;
+    if (y === 8 && x >= -4 && x <= 3 && z >= -4 && z <= 3) hair = true;
+    if ((x === -5 || x === 4) && z >= -4 && z <= 3 && y >= sideMin && y <= 7) hair = y >= 0 || z >= -2;
+    if (z === 4 && x >= -4 && x <= 3 && y >= backMin && y <= 7) hair = true;
+    if (o.long && y < 0 && y >= backMin && z >= 2 && z <= 4 && x >= -4 && x <= 3) hair = true;
+    if (z === -5 && x >= -4 && x <= 3 && (y === 5 || y === 6)) hair = !(x === o.part && y === 5);
+    if (hair) head.set(x, y, z, H(x, y, z));
+  }
+  for (let x = -4; x <= 3; x++) head.set(x, 7, -4, H(x, 7, -4));
+  }
+
+  const g = new THREE.Group();
+  const bodyM = addVox(body, { parent: g });
+  const hg = new THREE.Group();
+  hg.position.set(0, 9, 0);
+  g.add(hg);
+  addVox(head, { parent: hg });
+  const eyeMat = new THREE.MeshBasicMaterial({ color: o.eye || 0x1e1416 });
+  const lashMat = new THREE.MeshBasicMaterial({ color: 0x140e0e });
+  const hiMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const eyes = [-1.5, 1.5].map(ex => {
+    const e = new THREE.Mesh(new THREE.BoxGeometry(1, 2, 0.4), eyeMat);
+    e.position.set(ex, 4, -4.15);
+    const hi = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.2), hiMat);
+    hi.position.set(-0.25, 0.55, -0.2);
+    e.add(hi);
+    if (o.lashes) {
+      const l = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.35, 0.3), lashMat);
+      l.position.set(ex < 0 ? -0.45 : 0.45, 1.05, -0.05);
+      e.add(l);
+    }
+    hg.add(e);
+    return e;
+  });
+  scene.add(g);
+  return { g, hg, bodyM, eyes, nextBlink: 1 + Math.random() * 3, phase: Math.random() * 6 };
+}
+// Lying on the chaise by the wall, heads in the corner, feet toward the TV.
+// He is on the left; she is on the right, rolled onto him with her head on his chest. (placeholder looks)
+// him: ear-length wavy brown hair swept back, blue-grey eyes, dark brows,
+// oversized cream hoodie with drawstrings, black watch (no glasses)
+const himHair = (x, y, z) => {
+  const r = h3(x + 7, y, z), lit = (((x * 3 + z * 5 + y) % 4) + 4) % 4 === 0;
+  if (lit) return y >= 4 ? 0x6e4a2e : 0x7d5636;
+  return r < 0.3 ? 0x3f2a1b : (r < 0.65 ? 0x4a3220 : 0x573b26);
+};
+const him = buildPerson({ skin: 0xf2cdb2, hairFn: himHair, wavy: true, len: 1, bottom: 2, frontLen: 0, ragged: true, curtain: true,
+  cream: true, sweater: 0xece5d6, eye: 0x557086, brows: 0x3a2618, mouth: 0xc98579, watch: true, reach: 1 });
+him.g.position.set(32 + CDX, 9, 17);
+him.g.rotation.set(0.95, 0, 0);
+him.hg.rotation.set(-0.45, 0.3, 0);
+// her: long wavy brown hair with a caramel/honey balayage, centre part, light blue-grey eyes,
+// strong brows, black oversized zip hoodie with silver grommets
+const herHair = (x, y, z) => {
+  const r = h3(x, y, z), streak = (((x * 5 + z * 3) % 3) + 3) % 3 === 0;
+  const frame = z <= -3;                       // strands framing the face are the lightest
+  if (y >= 4) return streak ? 0x5e3e26 : (r < 0.35 ? 0x3e2616 : (r < 0.7 ? 0x48301d : 0x543824));
+  if (y >= 0) return (streak || frame) ? 0x9c7344 : (r < 0.4 ? 0x5f3f26 : (r < 0.75 ? 0x6e4a2d : 0x7f5733));
+  if (y >= -4) return (streak || frame) ? 0xd2ae70 : (r < 0.35 ? 0x9a6d3e : (r < 0.7 ? 0xad7f48 : 0xbd9054));
+  return (streak || frame) ? 0xe6cb92 : (r < 0.35 ? 0xc29257 : (r < 0.7 ? 0xd0a466 : 0xdcb677));
+};
+const her = buildPerson({ skin: 0xf6d3bb, hairFn: herHair, wavy: true, clips: true, hoodie: true, necklace: true, sweater: 0x1f1f27,
+  eye: 0x4a6478, lashes: true, brows: 0x4a2f22, mouth: 0xd9757c, reach: -1 });
+her.g.position.set(40 + CDX, 10, 11);
+her.g.rotation.set(1.15, 0, 0.39);
+her.hg.rotation.set(-0.6, 0.2, 0.15);
+const people = [her, him];
+const HEART_SPOT = new THREE.Vector3(30 + CDX, 28, 22);
+
+/* ================= burgundy fleece blanket + socks ================= */
+let blanketMesh;
+{
+  const v = new Vox();
+  const fleece = (x, y, z) => {
+    const chevron = ((x + Math.abs((((z % 4) + 4) % 4) - 2)) % 4 + 4) % 4 === 0;
+    const c = pick([0x7a1e2a, 0x731b27, 0x80212d], x, y, z);
+    return chevron ? shade(c, 0.82) : c;
+  };
+  // works in couch coordinates (chaise seat x 28..43, front edge z -2), shifted by CDX at the end
+  const legs = [[30.5, 0], [33.5, 0], [37.5, 0], [40.5, 0]];   // [x, lift]
+  const BUMPS = [];                                                         // [x, z, w, d], placed pseudo-randomly
+  for (let i = 0; BUMPS.length < 5 && i < 60; i++) {
+    const w = 2 + (h3(i, 1, 7) < 0.5 ? 1 : 0), d = 2 + (h3(i, 2, 7) < 0.4 ? 1 : 0);
+    const bx = 29 + Math.floor(h3(i, 3, 7) * (12 - w)), bz = -1 + Math.floor(h3(i, 4, 7) * (9 - d));
+    if (BUMPS.some(([ox, oz, ow, od]) => bx < ox + ow + 1 && ox < bx + w + 1 && bz < oz + od + 1 && oz < bz + d + 1)) continue;
+    BUMPS.push([bx, bz, w, d]);
+  }
+  const blH = (x, z) => {
+    // flat and smooth over the legs: an even 2-voxel layer, softly rolled down at the side edges,
+    // rising gently only toward the bodies
+    let lh = (x <= 28 || x >= 42) ? 1 : 2;
+    if (z >= 7) lh += Math.floor((z - 7) / 3);
+    // a few random soft rumples in the fleece
+    if (BUMPS.some(([bx, bz, w, d]) => x >= bx && x < bx + w && z >= bz && z < bz + d)) lh += 1;
+    return lh;
+  };
+  // where the fleece dips between the legs (creases run toward the feet)
+  const crease = x => x === 32 || x === 35 || x === 39;
+  const BIND = 0x56121e;                                                     // darker stitched binding
+  for (let x = 27; x <= 42; x++) for (let z = -3; z <= 12; z++) {
+    const xc = Math.max(28, x), zc = Math.max(-2, z);
+    let bottom = 9, top = 9 + blH(xc, zc);
+    if (x === 27) bottom = 4;
+    if (z === -3) { bottom = 5; top = 9; }
+    for (let y = bottom; y < top; y++) {
+      let c = fleece(x, y, z);
+      const isTop = y === top - 1;
+      if (isTop && crease(x) && z < 9) c = shade(c, 0.72);                         // leg creases
+      if (isTop && z >= 6 && ((x * 2 + z) % 7 === 0)) c = shade(c, 0.8);           // soft folds near the hips
+      if (isTop && (x === 31 || x === 38) && z >= 2 && z <= 6 && z % 2 === 0) c = shade(c, 1.12); // light catching the shins
+      if (x === 27 || x === 42 || z === -3) c = (y + z) % 3 === 0 ? shade(BIND, 1.2) : BIND;     // binding along the edges
+      v.set(x, y, z, c);
+    }
+  }
+  // little tassels hanging from the front edge
+  for (let x = 27; x <= 42; x += 2) { v.set(x, 4, -3, BIND); if ((x >> 1) % 2) v.set(x, 3, -3, shade(BIND, 0.85)); }
+  // socks peeking out (his dark green, hers striped)
+  legs.forEach(([c, lift], i) => {
+    const fx = Math.floor(c - 0.5);
+    const sock = i < 2 ? (x, y) => y === 11 ? 0xf1ece2 : 0x2a5a40 : (x, y) => (y & 1) ? 0xc8323e : 0xf3ede3;
+    v.fill(fx, 9 + lift, -6, fx + 2, 12 + lift, -3, sock);
+  });
+  blanketMesh = addVox(v); blanketMesh.position.x = CDX;
+}
+
+/* ================= glowing bits ================= */
+addVox(glowParts, { mat: GLOW, cast: false, receive: false });
+
+/* ================= lights ================= */
+scene.add(new THREE.HemisphereLight(0x8f95c0, 0x3a2c24, 0.65));
+const moon = new THREE.DirectionalLight(0x9db4ff, 1.1);
+moon.position.set(250, 170, -40);
+moon.castShadow = true;
+moon.shadow.mapSize.set(2048, 2048);
+Object.assign(moon.shadow.camera, { left: -110, right: 110, top: 110, bottom: -110, near: 1, far: 700 });
+moon.shadow.bias = -0.0005;
+moon.shadow.normalBias = 0.4;
+scene.add(moon, moon.target);
+const treeLight = new THREE.PointLight(0xffa850, 5, 85, 0);
+treeLight.position.set(TX - 9, 20, TZ + 9);
+const tvLight = new THREE.PointLight(0x88aaff, 2.5, 60, 0);
+tvLight.position.set(-8, 29, -30);
+const fill = new THREE.PointLight(0xffd9a8, 0.55, 130, 0);
+fill.position.set(-15, 50, 15);
+const globeLight = new THREE.PointLight(0x9ec9ff, 1.5, 20, 0);
+globeLight.position.set(-28.5, 17, -33);
+scene.add(treeLight, tvLight, fill, globeLight);
+
+/* ================= particles ================= */
+const SNOW_N = 500, SX0 = 51, SXW = 20;
+const snowPos = new Float32Array(SNOW_N * 3), snowSpd = new Float32Array(SNOW_N);
+for (let i = 0; i < SNOW_N; i++) {
+  snowPos[i * 3] = SX0 + Math.random() * SXW;
+  snowPos[i * 3 + 1] = Math.random() * 75;
+  snowPos[i * 3 + 2] = -42 + Math.random() * 83;
+  snowSpd[i] = 4 + Math.random() * 5;
+}
+const snowGeo = new THREE.BufferGeometry();
+snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+scene.add(new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 1, sizeAttenuation: false })));
+
+const STEAM_PER = 10, steamAge = [];
+const steamPos = new Float32Array(mugTops.length * STEAM_PER * 3);
+for (let i = 0; i < mugTops.length * STEAM_PER; i++) steamAge.push(Math.random() * 1.6);
+const steamGeo = new THREE.BufferGeometry();
+steamGeo.setAttribute('position', new THREE.BufferAttribute(steamPos, 3));
+scene.add(new THREE.Points(steamGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 1, sizeAttenuation: false, transparent: true, opacity: 0.55 })));
+
+const heartGeo = (() => {
+  const v = new Vox();
+  HEART.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === 'X') v.set(c - 3, 5 - r, 0, 0xffffff); }));
+  const g = v.geometry(); g.translate(-0.5, -3, -0.5); return g;
+})();
+const hearts = Array.from({ length: 14 }, () => {
+  const m = new THREE.Mesh(heartGeo, new THREE.MeshBasicMaterial({ color: 0xff6f9c, transparent: true, depthWrite: false }));
+  m.visible = false; m.userData.age = 99; scene.add(m); return m;
+});
+let nextHeart = 2;
+
+/* ================= background (switchable — a settings panel will choose it later) ================= */
+const bg = document.getElementById('bg'), bctx = bg.getContext('2d');
+let stars = [], bokeh = [], flakes = [];
+function initBg() {
+  stars = Array.from({ length: Math.floor(bg.width * bg.height / 260) }, () =>
+    ({ x: Math.random(), y: Math.random() * 0.62, p: Math.random() * 6.28, s: Math.random() }));
+  bokeh = Array.from({ length: 22 }, (_, i) => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.2,
+    d: 0.3 + Math.random() * 0.9, v: 0.004 + Math.random() * 0.01, a: 0.035 + Math.random() * 0.06,
+    f: 0.4 + Math.random() * 0.8, p: Math.random() * 6.28, c: BOKEH_COLS[i % BOKEH_COLS.length] }));
+  flakes = Array.from({ length: 80 }, () => ({ x: Math.random(), y: Math.random(), s: 0.015 + Math.random() * 0.03, p: Math.random() * 6 }));
+}
+function rect(x, y, w, h, c) {
+  bctx.fillStyle = c;
+  bctx.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
+}
+function line(x0, y0, x1, y1, c) {
+  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0;
+  bctx.fillStyle = c;
+  for (let i = 0; i <= n; i++) { const k = n ? i / n : 0; bctx.fillRect(Math.round(x0 + (x1 - x0) * k), Math.round(y0 + (y1 - y0) * k), 1, 1); }
+}
+function tri(cx, yTop, halfW, h, c) {
+  for (let i = 0; i < h; i++) { const w = halfW * (i + 1) / h; rect(cx - w, yTop + i, w * 2, 1, c); }
+}
+// draw something that lives at a fixed spot of a wrap-around panorama (moves with camera rotation)
+function placeAt(frac, shift, P, draw) {
+  const x = (((frac + shift) % 1) + 1) % 1 * P;
+  draw(x); draw(x - P);
+}
+function skyAndStars(t, shift) {
+  const W = bg.width, H = bg.height;
+  const g = bctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#060818'); g.addColorStop(0.55, '#10163a'); g.addColorStop(0.8, '#2a2a5a'); g.addColorStop(1, '#2a2a5a');
+  bctx.fillStyle = g; bctx.fillRect(0, 0, W, H);
+  for (const s of stars) {
+    const tw = 0.5 + 0.5 * Math.sin(t * (0.8 + s.s * 2) + s.p);
+    if (tw < 0.25) continue;
+    const x = Math.floor((((s.x + shift * 0.5) % 1) + 1) % 1 * W), y = Math.floor(s.y * H);
+    bctx.fillStyle = s.s > 0.85 ? `rgba(255,236,190,${tw})` : `rgba(215,228,255,${tw * 0.75})`;
+    bctx.fillRect(x, y, 1, 1);
+  }
+  const mx = Math.floor((((0.6 + shift * 0.5) % 1) + 1) % 1 * W), my = Math.floor(H * 0.13), mr = Math.max(4, Math.floor(H / 40));
+  for (let dx = -mr; dx <= mr; dx++) for (let dy = -mr; dy <= mr; dy++) {
+    if (dx * dx + dy * dy > mr * mr) continue;
+    bctx.fillStyle = (dx - 1) * (dx - 1) + (dy + 1) * (dy + 1) < mr * mr * 0.15 ? '#e6e3d4' : '#f6f1de';
+    bctx.fillRect(mx + dx, my + dy, 1, 1);
+  }
+}
+function bgSnow(t, shift) {
+  const W = bg.width, H = bg.height;
+  bctx.fillStyle = 'rgba(255,255,255,0.8)';
+  for (const f of flakes) {
+    const y = ((f.y + t * f.s) % 1) * H;
+    const x = ((((f.x + shift * 1.4 + Math.sin(t * 0.7 + f.p) * 0.006) % 1) + 1) % 1) * W;
+    bctx.fillRect(x | 0, y | 0, 1, 1);
+  }
+}
+
+// Dark cozy: deep warm plum gradient, soft out-of-focus fairy-light bokeh drifting up,
+// a few warm twinkles and a gentle vignette.
+const BOKEH_COLS = ['255,190,110', '255,150,120', '255,215,150', '240,130,150', '255,175,90'];
+function drawCozy(t, az) {
+  const W = bg.width, H = bg.height, shift = az / (Math.PI * 2);
+  const g = bctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#0d0710'); g.addColorStop(0.5, '#170c17'); g.addColorStop(1, '#25121b');
+  bctx.fillStyle = g; bctx.fillRect(0, 0, W, H);
+  // warm glow rising from below
+  const glow = bctx.createRadialGradient(W * 0.5, H * 1.05, 0, W * 0.5, H * 1.05, Math.max(W, H) * 0.75);
+  glow.addColorStop(0, 'rgba(150,70,50,0.35)'); glow.addColorStop(1, 'rgba(150,70,50,0)');
+  bctx.fillStyle = glow; bctx.fillRect(0, 0, W, H);
+  // bokeh discs (pixel circles, soft rim)
+  const R0 = Math.min(W, H) / 100;
+  for (const b of bokeh) {
+    const r = Math.max(2, Math.round(b.r * R0 * 3.2));
+    const x = Math.round(((((b.x + shift * b.d) % 1) + 1) % 1) * (W + 4 * r) - 2 * r);
+    const y = Math.round(((((b.y - t * b.v) % 1) + 1) % 1) * (H + 4 * r) - 2 * r);
+    const a = b.a * (0.65 + 0.35 * Math.sin(t * b.f + b.p));
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      const q = (dx * dx + dy * dy) / (r * r);
+      if (q > 1) continue;
+      bctx.fillStyle = `rgba(${b.c},${(q > 0.7 ? a * 1.5 : a).toFixed(3)})`;
+      bctx.fillRect(x + dx, y + dy, 1, 1);
+    }
+  }
+  // tiny warm twinkles
+  for (const s of stars) {
+    const tw = Math.sin(t * (0.6 + s.s * 1.5) + s.p);
+    if (tw < 0.55 || s.s < 0.7) continue;
+    const x = Math.floor((((s.x + shift * 0.4) % 1) + 1) % 1 * W), y = Math.floor(s.y / 0.62 * H);
+    bctx.fillStyle = `rgba(255,225,180,${((tw - 0.55) * 1.6).toFixed(3)})`;
+    bctx.fillRect(x, y, 1, 1);
+  }
+  // vignette
+  const v = bctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.55)');
+  bctx.fillStyle = v; bctx.fillRect(0, 0, W, H);
+}
+function drawStarryNight(t, az) {
+  const shift = az / (Math.PI * 2);
+  skyAndStars(t, shift);
+  bgSnow(t, shift);
+}
+const BACKGROUNDS = { cozy: drawCozy, starryNight: drawStarryNight };
+function drawBg(t, az) { (BACKGROUNDS[settings.background] || drawCozy)(t, az); }
+
+/* ================= resize ================= */
+let viewHalfH = 36, renderH = 400;
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  const px = Math.max(2, Math.round(Math.min(w, h) / 340));
+  const rw = Math.ceil(w / px), rh = Math.ceil(h / px);
+  renderer.setSize(rw, rh, false);
+  bg.width = rw; bg.height = rh;
+  initBg();
+  const aspect = w / h, halfH = Math.max(28, 36 / aspect);
+  viewHalfH = halfH; renderH = rh;
+  camera.left = -halfH * aspect; camera.right = halfH * aspect;
+  camera.top = halfH; camera.bottom = -halfH;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+resize();
+
+/* ================= interaction ================= */
+let idleTimer = null;
+controls.addEventListener('start', () => { controls.autoRotate = false; clearTimeout(idleTimer); });
+controls.addEventListener('end', () => { clearTimeout(idleTimer); idleTimer = setTimeout(() => { controls.autoRotate = settings.autoRotate; }, 7000); });
+
+const $ = id => document.getElementById(id);
+const setPanel = $('settings');
+const fmt = { zoom: v => `${(+v).toFixed(1)}×`, drag: v => `${(+v).toFixed(2)}×`, tree: v => `${Math.round(v * 100)}%` };
+function syncUI() {
+  $('s-auto').checked = settings.autoRotate;
+  $('s-zoom').value = settings.zoomSpeed; $('v-zoom').textContent = fmt.zoom(settings.zoomSpeed);
+  $('s-drag').value = settings.rotateSpeed; $('v-drag').textContent = fmt.drag(settings.rotateSpeed);
+  $('s-tree').value = settings.treeBrightness; $('v-tree').textContent = fmt.tree(settings.treeBrightness);
+  for (const b of $('s-bg').children) b.setAttribute('aria-pressed', String(b.dataset.bg === settings.background));
+}
+function applySettings() {
+  controls.autoRotate = settings.autoRotate;
+  controls.zoomSpeed = settings.zoomSpeed * ZOOM_K.wheel;
+  controls.rotateSpeed = settings.rotateSpeed;
+  saveSettings(); syncUI();
+}
+$('s-auto').addEventListener('change', e => { settings.autoRotate = e.target.checked; applySettings(); });
+$('s-zoom').addEventListener('input', e => { settings.zoomSpeed = +e.target.value; applySettings(); });
+$('s-drag').addEventListener('input', e => { settings.rotateSpeed = +e.target.value; applySettings(); });
+$('s-tree').addEventListener('input', e => { settings.treeBrightness = +e.target.value; applySettings(); });
+$('s-bg').addEventListener('click', e => { const b = e.target.closest('[data-bg]'); if (b) { settings.background = b.dataset.bg; applySettings(); } });
+$('s-reset').addEventListener('click', () => { Object.assign(settings, DEFAULTS); applySettings(); });
+const openSettings = () => { syncUI(); setPanel.classList.add('open'); $('s-auto').focus({ preventScroll: true }); };
+const closeSettings = () => { setPanel.classList.remove('open'); $('gear').focus({ preventScroll: true }); };
+$('gear').addEventListener('click', openSettings);
+setPanel.addEventListener('click', e => { if (e.target === setPanel || e.target.closest('[data-close]')) closeSettings(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && setPanel.classList.contains('open')) closeSettings(); });
+syncUI();
+
+// ---- tappable things (gamification) ----
+// The tree: tap to switch its lights off / on (on by default). A real tap, not a drag.
+const tree = { on: true, level: 1 };
+const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function firstHit(ev) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const visible = o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+  return raycaster.intersectObjects(scene.children, true).find(h =>
+    !h.object.isPoints && visible(h.object) &&
+    !(h.object.material && h.object.material.transparent && h.object.material.opacity < 0.6));
+}
+function spawnHeart(hrt, x, y, z, s, vx = 0, vz = 0) {
+  Object.assign(hrt.userData, { age: 0, ox: x, oy: y, oz: z, s, vx, vz, ph: Math.random() * 6 });
+  hrt.visible = true;
+}
+// The two of us: tap → she turns her head and kisses him on the cheek, and they squeeze into a hug.
+const isCouple = o => { for (let p = o; p; p = p.parent) if (p === her.g || p === him.g || p === blanketMesh) return true; return false; };
+const kiss = { t0: -99, burst: false, n: 0, v: null };
+const KISS_IN = 0.5, KISS_HOLD = 1.5, KISS_OUT = 0.6;
+scene.updateMatrixWorld(true);
+const rest = {
+  her: { q: her.hg.quaternion.clone(), p: her.hg.position.clone(), g: her.g.position.clone() },
+  him: { q: him.hg.quaternion.clone(), p: him.hg.position.clone(), g: him.g.position.clone() },
+};
+const LIPS = new THREE.Vector3(0, 1.5, -4.6);
+const worldOf = (p, local) => p.hg.localToWorld(local.clone());
+// Head pose that turns a person's face toward `target` (frac of the way) and leans so the lips approach it (leanK).
+function headPose(p, target, frac, leanK) {
+  const q0 = p.hg.quaternion.clone(), p0 = p.hg.position.clone();
+  const pivot = p.hg.getWorldPosition(new THREE.Vector3());
+  const d = new THREE.Object3D(); d.position.copy(pivot);
+  d.lookAt(pivot.clone().multiplyScalar(2).sub(target));                    // +z away → face (-z) toward target
+  const parentQ = p.g.getWorldQuaternion(new THREE.Quaternion());
+  const q1 = parentQ.clone().invert().multiply(parentQ.clone().multiply(q0).slerp(d.quaternion, frac));
+  p.hg.quaternion.copy(q1); p.hg.updateMatrixWorld(true);
+  const off = target.clone().sub(worldOf(p, LIPS));
+  if (off.length() > 4) off.setLength(4);
+  off.multiplyScalar(leanK).applyQuaternion(parentQ.clone().invert());
+  p.hg.quaternion.copy(q0); p.hg.updateMatrixWorld(true);
+  return { q0, q1, p0, p1: p0.clone().add(off) };
+}
+const toHim = him.g.position.clone().sub(her.g.position).setY(0).normalize();
+// Several kisses; each tap plays the next one.
+const KISSES = (() => {
+  const herLips = worldOf(her, LIPS), himLips = worldOf(him, LIPS);
+  const himCheek = worldOf(him, new THREE.Vector3(3.2, 3.2, -3.4));
+  const herForehead = worldOf(her, new THREE.Vector3(0, 6.5, -4.4));
+  const mid = herLips.clone().add(himLips).multiplyScalar(0.5);
+  return [
+    { name: 'cheek', spot: himCheek, her: headPose(her, himCheek, 0.75, 0.8), him: headPose(him, herLips, 0.3, 0) },
+    { name: 'lips', spot: mid, her: headPose(her, mid, 0.8, 0.85), him: headPose(him, mid, 0.8, 0.85) },
+    { name: 'forehead', spot: herForehead, her: headPose(her, himLips, 0.3, 0), him: headPose(him, herForehead, 0.8, 0.85) },
+  ];
+})();
+function startKiss() {
+  if (clock.elapsedTime - kiss.t0 < KISS_IN + KISS_HOLD + KISS_OUT) return;
+  kiss.v = KISSES[kiss.n++ % KISSES.length];
+  kiss.t0 = clock.elapsedTime; kiss.burst = false;
+  try { window.Telegram?.WebApp?.HapticFeedback?.impactOccurred('medium'); } catch (e) {}
+  try { navigator.vibrate?.(20); } catch (e) {}
+}
+const ease = x => x * x * (3 - 2 * x);
+function updateKiss(t) {
+  const e = t - kiss.t0, v = kiss.v;
+  let k = 0;
+  if (e < KISS_IN) k = ease(e / KISS_IN);
+  else if (e < KISS_IN + KISS_HOLD) k = 1;
+  else if (e < KISS_IN + KISS_HOLD + KISS_OUT) k = 1 - ease((e - KISS_IN - KISS_HOLD) / KISS_OUT);
+  if (!v) return { k: 0, hug: 0 };
+  for (const [p, pose] of [[her, v.her], [him, v.him]]) {
+    p.hg.quaternion.copy(pose.q0).slerp(pose.q1, k);
+    p.hg.position.copy(pose.p0).lerp(pose.p1, k);
+  }
+  // hug: bodies press together with a gentle squeeze while the kiss holds
+  const hug = k * (1 + (k === 1 ? 0.15 * Math.sin((e - KISS_IN) * 6) : 0));
+  her.g.position.copy(rest.her.g).addScaledVector(toHim, 0.9 * hug);
+  him.g.position.copy(rest.him.g).addScaledVector(toHim, -0.5 * hug);
+  // hearts when the kiss lands
+  if (!kiss.burst && e > KISS_IN * 0.9 && e < KISS_IN + KISS_HOLD) {
+    kiss.burst = true;
+    const T = v.spot, n = v.name === 'lips' ? 10 : 7;
+    hearts.filter(h => h.userData.age > 3).slice(0, n).forEach((h, i) =>
+      spawnHeart(h, T.x + (Math.random() - 0.5) * 3, T.y + 2 + i * 0.4, T.z + (Math.random() - 0.5) * 3, 0.3 + Math.random() * 0.25,
+        (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3));
+  }
+  return { k, hug };
+}
+const isTree = o => o === treeMesh || o === ballMesh || o === treeBulbs || star.children.includes(o);
+function toggleTree() {
+  tree.on = !tree.on;
+  try { window.Telegram?.WebApp?.HapticFeedback?.impactOccurred('light'); } catch (e) {}
+  try { navigator.vibrate?.(12); } catch (e) {}
+}
+function toggleGarland() {
+  garland.on = !garland.on;
+  try { window.Telegram?.WebApp?.HapticFeedback?.impactOccurred('light'); } catch (e) {}
+  try { navigator.vibrate?.(12); } catch (e) {}
+}
+let down = null;
+renderer.domElement.addEventListener('pointerdown', ev => { down = { x: ev.clientX, y: ev.clientY, t: performance.now() }; });
+renderer.domElement.addEventListener('pointerup', ev => {
+  if (!down) return;
+  const moved = Math.hypot(ev.clientX - down.x, ev.clientY - down.y), dtp = performance.now() - down.t;
+  down = null;
+  if (moved > 8 || dtp > 450) return;
+  const h = firstHit(ev);
+  if (!h) return;
+  if (h.object.parent === phone) playPhone();
+  else if (isTree(h.object)) toggleTree();
+  else if (h.object.parent === garland.g) toggleGarland();
+  else if (isCouple(h.object)) startKiss();
+  else if (h.object === tvScreen) {
+    nextChannel();
+    try { window.Telegram?.WebApp?.HapticFeedback?.selectionChanged(); } catch (e) {}
+    try { navigator.vibrate?.(8); } catch (e) {}
+  }
+});
+
+function fadeWall(mesh, mat, target) {
+  const o = mat.opacity + (target - mat.opacity) * 0.12;
+  mat.opacity = o;
+  const tr = o < 0.99;
+  if (tr !== mat.transparent) { mat.transparent = tr; mat.needsUpdate = true; }
+  mat.depthWrite = o > 0.5;
+  mesh.visible = o > 0.03;
+}
+
+/* ================= loop ================= */
+const clock = new THREE.Clock();
+const tmpC = new THREE.Color(), tmpV = new THREE.Vector3();
+function updateTreeLights(t, level) {
+  const { info } = treeBulbs.userData, hc = haloGeo.attributes.color;
+  for (let i = 0; i < info.length; i++) {
+    const b = info[i], on = 1;                                              // steady: bulbs simply shine
+    const k = 0.12 + 0.88 * on * level;                                     // unlit bulbs stay faintly coloured glass
+    tmpC.copy(BULB_COLS[b.c]).multiplyScalar(k);
+    treeBulbs.setColorAt(i, tmpC);
+    const hk = on * level * 0.75;
+    hc.setXYZ(i, BULB_COLS[b.c].r * hk, BULB_COLS[b.c].g * hk, BULB_COLS[b.c].b * hk);
+  }
+  treeBulbs.instanceColor.needsUpdate = true; hc.needsUpdate = true;
+  // halo size in render pixels: about 3.2 world units across, whatever the zoom
+  const pxPerUnit = renderH * camera.zoom / (2 * viewHalfH);
+  haloMat.size = 2.7 * pxPerUnit;
+  garland.glowMat.size = 2.6 * pxPerUnit;
+  starHaloMat.size = 9 * pxPerUnit;
+  starHaloMat.opacity = Math.min(1, 0.85 * level);
+}
+
+function frame() {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  controls.update();
+
+  tmpV.copy(camera.position).sub(controls.target).normalize();
+  fadeWall(wallBack, wallBackMat, 1 - 0.98 * smooth(-0.05, -0.25, tmpV.z));
+  fadeWall(wallRight, wallRightMat, 1 - 0.98 * smooth(0.06, 0.25, tmpV.x));
+  curtainMat.opacity = CURTAIN_OPACITY * wallRightMat.opacity;              // curtains and garland go away together with the window wall
+  curtainMat.depthWrite = wallRightMat.opacity > 0.5;
+  curtains.visible = wallRight.visible;
+  garland.g.visible = wallRightMat.opacity > 0.5;
+  garland.level += ((garland.on ? 1 : 0) - garland.level) * Math.min(1, dt * 9);
+  garland.bulbMat.color.setHex(0xffdc9a).multiplyScalar(0.3 + 0.7 * garland.level);
+  garland.glowMat.opacity = 0.5 * garland.level;
+
+  // LED colour wash like the real tree lights
+  treeLight.color.setHSL(0.07, 0.75, 0.6);   // warm festive glow
+  // tree power: smooth fade on and off
+  const target = tree.on ? 1 : 0;
+  tree.level += (target - tree.level) * Math.min(1, dt * 9);
+  const tb = tree.level * settings.treeBrightness;                          // on/off × brightness setting
+  treeLight.intensity = 4.6 * tb;
+  starMat.color.setScalar(0.3 + 0.7 * Math.min(1.25, tb));
+  const hue = drawTV(t);
+  tvLight.color.setHSL(((hue + 25) % 360) / 360, 0.5, 0.6);
+  updateTreeLights(t, tb);
+  star.rotation.y = t * 0.6;
+
+  for (let i = 0; i < SNOW_N; i++) {
+    snowPos[i * 3 + 1] -= snowSpd[i] * dt;
+    snowPos[i * 3] += Math.sin(t * 0.8 + i) * dt * 1.5;
+    if (snowPos[i * 3 + 1] < 0) {
+      snowPos[i * 3] = SX0 + Math.random() * SXW;
+      snowPos[i * 3 + 1] = 75;
+      snowPos[i * 3 + 2] = -42 + Math.random() * 83;
+    }
+  }
+  snowGeo.attributes.position.needsUpdate = true;
+
+  for (let i = 0; i < steamAge.length; i++) {
+    steamAge[i] += dt;
+    if (steamAge[i] > 1.6) steamAge[i] = 0;
+    const o = mugTops[Math.floor(i / STEAM_PER)], a = steamAge[i];
+    steamPos[i * 3] = o.x + Math.sin(a * 3 + i) * 0.7;
+    steamPos[i * 3 + 1] = o.y + a * 4;
+    steamPos[i * 3 + 2] = o.z + Math.cos(a * 2 + i) * 0.5;
+  }
+  steamGeo.attributes.position.needsUpdate = true;
+
+  const kz = updateKiss(t);
+  for (const p of people) {
+    p.bodyM.scale.x = 1 + 0.03 * Math.sin(t * 1.6 + p.phase) + 0.05 * kz.hug;
+    const blinking = (t > p.nextBlink && t < p.nextBlink + 0.13) || kz.k > 0.75;
+    for (const e of p.eyes) e.scale.y = blinking ? 0.15 : 1;
+    if (t > p.nextBlink + 0.13) p.nextBlink = t + 2 + Math.random() * 4;
+  }
+
+  if (t > nextHeart) {
+    const hrt = hearts.find(h => h.userData.age > 3);
+    if (hrt) spawnHeart(hrt, HEART_SPOT.x, HEART_SPOT.y, HEART_SPOT.z - 2 + Math.random() * 4, 0.45);
+    nextHeart = t + 3 + Math.random() * 2.5;
+  }
+  for (const hrt of hearts) {
+    if (hrt.userData.age > 3) { hrt.visible = false; continue; }
+    hrt.userData.age += dt;
+    const a = hrt.userData.age;
+    const u = hrt.userData;
+    hrt.position.set(u.ox + Math.sin(a * 2 + u.ph) * 1.2 + u.vx * a, u.oy + a * 6, u.oz + u.vz * a);
+    hrt.quaternion.copy(camera.quaternion);
+    hrt.scale.setScalar(u.s + a * 0.08);
+    hrt.material.opacity = Math.min(1, a * 3) * (1 - smooth(2, 3, a));
+  }
+
+  drawBg(t, Math.atan2(tmpV.x, tmpV.z));
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+frame();
+window.cozy = { settings, backgrounds: Object.keys(BACKGROUNDS) };   // hook for the future settings panel
+</script>
+</body>
+</html>
