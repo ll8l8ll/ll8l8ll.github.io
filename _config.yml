@@ -1,9 +1,9 @@
-# GitHub Pages settings for the ASCII Tree Mini App.
+# GitHub Pages settings
 # The site is a single hand-written index.html. It has no front matter,
 # so Jekyll copies it exactly as it is: no theme, layout or processing.
 
 title: Sashka gift
-description: Christmas tree
+description: Christmas
 lang: ru
 
 # No theme or plugins: nothing should wrap or change index.html.

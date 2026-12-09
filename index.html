@@ -57,13 +57,16 @@
   .view .g { color: #ffd36b; } .view .r { color: #ff5a5f; animation-delay: -0.8s; }
   .view .b { color: #5fb0ff; animation-delay: -1.6s; } .view .w { color: #fff1cf; animation-delay: -2.1s; }
   .view .t { color: #77502f; animation: none; }
-  .view canvas { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; display: block; }
-  .cap { padding: 13px 16px 15px; }
-  .cap b { display: block; font-size: 17px; font-weight: 600; }
-  .cap span { display: block; margin-top: 3px; font-size: 13px; line-height: 1.4; color: var(--muted); }
+  .view:has(canvas) { position: relative; }
+  .view canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; display: block; }
+  /* title on the left, a gold arrow on the right, so the bar reads as a button */
+  .cap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; }
+  .cap b { font-size: 19px; font-weight: 600; letter-spacing: 0.02em; }
+  .cap::after { content: "→"; color: var(--gold); font-size: 20px; line-height: 1; transition: transform 0.15s ease; }
+  .door:hover .cap::after, .door:focus-visible .cap::after, .door:active .cap::after { transform: translateX(4px); }
   @keyframes twinkle { 50% { opacity: 0.35; } }
   @media (min-width: 620px) { nav { grid-template-columns: 1fr 1fr; } .view { height: 250px; } }
-  @media (prefers-reduced-motion: reduce) { .view i { animation: none; } .door { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .view i { animation: none; } .door, .cap::after { transition: none; } }
 </style>
 </head>
 <body>
@@ -81,11 +84,11 @@
  /^^^<i class="g">o</i>^^^^^\
 /<i class="r">o</i>^^^^^<i class="w">.</i>^^^<i class="r">o</i>\
      <i class="t">|_|</i></pre></div>
-      <div class="cap"><b>ёлка</b><span>из символов, с котиком и салютом</span></div>
+      <div class="cap"><b>ёлка</b></div>
     </a>
     <a class="door" href="room/">
       <div class="view"><canvas id="room" width="112" height="72" aria-hidden="true"></canvas></div>
-      <div class="cap"><b>наша комната</b><span>можно крутить и тыкать во всё подряд</span></div>
+      <div class="cap"><b>тук-тук</b></div>
     </a>
   </nav>
 </main>
@@ -102,36 +105,188 @@ try {
     tg.BackButton.hide();
   }
 } catch (e) {}
-for (const a of document.querySelectorAll(".door")) a.addEventListener("click", () => {
-  try { tg.HapticFeedback.impactOccurred("light"); } catch (e) {}
-});
-
-// little pixel picture of the room for its card
+// ---- the room's card: a closed front door with a wreath, warm light spilling out, snow falling ----
+const door = { open: 0, fast: false, focus: null };            // the fly-in below swings it open
 {
-  const g = document.getElementById("room").getContext("2d");
-  const r = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
-  r(0, 0, 112, 72, "#8f7a66"); r(0, 0, 112, 3, "#4a4a66");                       // wall
-  r(0, 52, 112, 20, "#7a4128");                                                   // parquet
-  for (let y = 52; y < 72; y += 4) for (let x = (y % 8) * 2; x < 112; x += 16) r(x, y, 8, 1, "#935232");
-  for (let x = 44; x < 100; x++) r(x, 6, 1, 46, x % 6 < 3 ? "#b5a08a" : "#a08c78"); // curtains
-  r(42, 5, 60, 2, "#4a4a66");
-  for (let i = 0; i < 11; i++) for (let y = 10; y < 26 + (i % 3) * 3; y += 4) {    // garland
-    const x = 46 + i * 5;
-    r(x - 1, y - 1, 3, 3, "rgba(255,190,90,.35)"); r(x, y, 1, 1, "#fff0c0");
+  const cv = document.getElementById("room"), g = cv.getContext("2d");
+  const leaf = document.createElement("canvas"); leaf.width = 30; leaf.height = 48;   // the door itself, drawn apart so it can swing
+  const lg = leaf.getContext("2d");
+  const H = 72;
+  let W = 112, C = g;
+  // the canvas takes the card's shape, so nothing gets cropped: the height stays 72 pixels, the width follows
+  const fit = () => {
+    const b = cv.getBoundingClientRect();
+    if (b.height) W = Math.max(90, Math.round(H * b.width / b.height));
+    cv.width = W; cv.height = H; g.imageSmoothingEnabled = false;
+  };
+  const r = (x, y, w, h, c) => { C.fillStyle = c; C.fillRect(Math.round(x), Math.round(y), w, h); };
+  const disc = (cx, cy, rad, c) => { for (let y = -rad; y <= rad; y++) { const w = Math.round(Math.sqrt(rad * rad - y * y)); r(cx - w, cy + y, w * 2 + 1, 1, c); } };
+  const hash = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+  const BULBS = ["#ff5a5f", "#ffd36b", "#7fe0a0", "#5fb0ff", "#ff9ec0"];
+  // where the doorway is, as a share of the canvas, for the fly-in to aim at
+  door.focus = () => { const ox = Math.round((W - 112) / 2); return { x: (ox + 56) / W, y: 40 / H, w: 30 / W, h: 48 / H }; };
+
+  // the door with its panels, knob and wreath (in scene coordinates: x 41–70, y 16–63)
+  function drawLeaf(t, flick) {
+    C = lg; lg.clearRect(0, 0, 30, 48); lg.save(); lg.translate(-41, -16);
+    r(41, 16, 30, 48, "#7a3b22");
+    for (const [px, py, ph] of [[44, 19, 17], [57, 19, 17], [44, 41, 19], [57, 41, 19]]) {
+      r(px, py, 11, ph, "#5e2c18"); r(px + 1, py + 1, 9, ph - 2, "#8a4629"); r(px + 1, py + 1, 9, 1, "#9c5532");
+    }
+    r(66, 38, 2, 2, "#ffd36b"); r(66, 41, 1, 2, "#2a160e");                               // knob and keyhole
+    r(66, 42, 1, 1, `rgba(255,200,110,${0.9 * flick})`);
+    for (let a = 0; a < 40; a++) {                                                      // wreath with berries, lights, a bow and a heart
+      const an = a / 40 * Math.PI * 2, rr = 7 + (a % 3 === 0 ? 1 : 0);
+      r(56 + Math.cos(an) * rr - 1, 29 + Math.sin(an) * rr - 1, 3, 3, a % 2 ? "#2b7444" : "#1f5a34");
+    }
+    for (let a = 0; a < 8; a++) { const an = a / 8 * Math.PI * 2 + 0.3; r(56 + Math.cos(an) * 7, 29 + Math.sin(an) * 7, 1, 1, "#ff4a4a"); }
+    for (let a = 0; a < 6; a++) {
+      const an = a / 6 * Math.PI * 2 + t * 0.4, on = Math.sin(t * 4 + a * 2) > 0;
+      if (on) r(56 + Math.cos(an) * 8, 29 + Math.sin(an) * 8, 1, 1, "#fff0c0");
+    }
+    r(53, 36, 7, 3, "#d8343f"); r(51, 35, 3, 3, "#d8343f"); r(59, 35, 3, 3, "#d8343f"); r(54, 39, 2, 3, "#b02a34"); r(57, 39, 2, 3, "#b02a34");
+    const beat = (t % 1.4) < 0.15 ? 1 : 0;
+    ["01010", "11111", "01110", "00100"].forEach((row, y) => [...row].forEach((c, x) => {
+      if (c === "1") r(54 + x, 27 + y - beat, 1, 1, "#ff6f9c");          // hops on each beat
+    }));
+    lg.restore(); C = g;
   }
-  const cols = ["#ff4a4a", "#ffd36b", "#5fb0ff", "#ff7fc4"];                        // tree
-  for (let y = 0; y < 40; y++) { const w = 1 + Math.floor(y * 0.28) + (y % 8 > 4 ? 1 : 0); r(22 - w, 13 + y, w * 2 + 1, 1, y % 3 ? "#1f5a34" : "#2b7444"); }
-  for (let i = 0; i < 26; i++) { const y = 4 + (i * 11) % 35, w = Math.floor(y * 0.28); r(22 - w + (i * 7) % (w * 2 + 1), 13 + y, 1, 1, cols[i % 4]); }
-  r(21, 53, 3, 3, "#5a3a24"); r(21, 10, 3, 3, "#ffd36b"); r(20, 11, 5, 1, "#ffd36b");
-  r(50, 38, 58, 12, "#25262c"); r(48, 46, 62, 13, "#1b1c21"); r(50, 59, 3, 2, "#120f0e"); r(105, 59, 3, 2, "#120f0e"); // couch
-  r(88, 33, 10, 9, "#4a2c1c"); r(89, 36, 7, 6, "#f2cdb2");                          // him
-  r(78, 35, 10, 9, "#6a4128"); r(79, 38, 7, 6, "#f6d3bb"); r(77, 39, 2, 8, "#b98750"); // her
-  r(81, 40, 1, 1, "#33465a"); r(84, 40, 1, 1, "#33465a"); r(91, 38, 1, 1, "#33465a"); r(94, 38, 1, 1, "#33465a");
-  r(87, 42, 13, 6, "#ece5d6"); r(76, 44, 12, 4, "#1f1f27");
-  r(56, 46, 44, 10, "#7a1c2a"); for (let x = 57; x < 100; x += 5) r(x, 47, 1, 8, "#5c1420"); // blanket
-  const h = ["11011", "11111", "01110", "00100"];                                  // heart
-  h.forEach((row, y) => [...row].forEach((c, x) => { if (c === "1") r(85 + x, 26 + y, 1, 1, "#ff6f9c"); }));
+  // what shows through the open door: warm lamplight, a wooden floor and a tiny tree with blinking lights
+  function drawInside(t) {
+    const gr = g.createLinearGradient(0, 16, 0, 64); gr.addColorStop(0, "#ffe6b0"); gr.addColorStop(1, "#ffb766");
+    g.fillStyle = gr; g.fillRect(41, 16, 30, 48);
+    r(41, 55, 30, 9, "#d99a5c"); r(41, 55, 30, 1, "#b9783f");
+    for (let y = 0; y < 15; y++) { const w = Math.floor(y * 0.32); r(64 - w, 40 + y, w * 2 + 1, 1, y % 3 ? "#2f7a4a" : "#3c8f58"); }
+    r(64, 39, 1, 1, "#ffd36b"); r(63, 55, 3, 1, "#6b4428");
+    for (let k = 0; k < 6; k++) { const y = 43 + k * 2, w = Math.floor((y - 40) * 0.32); if (Math.sin(t * 6 + k * 1.9) > -0.2) r(64 - w + ((k * 3) % (w * 2 + 1)), y, 1, 1, BULBS[k % 5]); }
+  }
+
+  function draw(t) {
+    C = g;
+    // house wall (wooden siding) at night
+    r(0, 0, W, H, "#1b2440");
+    for (let y = 3; y < 62; y += 4) r(0, y, W, 1, "#161e36");
+    const ox = Math.round((W - 112) / 2);
+    g.save(); g.translate(ox, 0);                                       // the door scene stays in the middle
+    const flick = 0.85 + 0.15 * Math.sin(t * 7) * Math.sin(t * 3.1), o = door.open;
+    // warm glow spilling out around the door, much brighter once it opens
+    g.fillStyle = `rgba(255,190,110,${0.10 * flick + 0.25 * o})`; g.beginPath(); g.ellipse(56, 64, 40 + 10 * o, 9 + 4 * o, 0, 0, Math.PI * 2); g.fill();
+    // half-moon window above the door, lit from inside
+    disc(56, 14, 8, "#3a2418"); r(47, 14, 19, 9, "#1b2440");
+    disc(56, 14, 6, `rgb(255,${200 + 20 * flick | 0},120)`); r(49, 14, 15, 9, "#1b2440");
+    r(55, 8, 2, 6, "#3a2418");
+    // frame, the room behind it, and the door swinging inward on its left hinge
+    r(38, 14, 36, 50, "#3a2418");
+    if (o > 0) drawInside(t);
+    drawLeaf(t, flick);
+    const lw = Math.max(3, Math.round(30 * (1 - 0.85 * o)));
+    g.drawImage(leaf, 41, 16, lw, 48);
+    if (o > 0) { g.fillStyle = `rgba(30,10,4,${0.5 * o})`; g.fillRect(41, 16, lw, 48); }   // turning away from the light
+    // light leaking under the door, onto the mat
+    if (o === 0) r(41, 63, 30, 1, `rgba(255,214,140,${flick})`);
+    g.fillStyle = `rgba(255,200,120,${0.22 * flick + 0.4 * o})`; g.beginPath(); g.ellipse(56, 66, 20 + 6 * o, 3 + o, 0, 0, Math.PI * 2); g.fill();
+    // fairy lights along the frame
+    for (let x = 38, k = 0; x <= 73; x += 5, k++) {
+      const on = Math.sin(t * 3 + k * 1.7) > -0.3;
+      r(x, 14 + (k % 2), 1, 1, on ? BULBS[k % 5] : "#3d3346");
+    }
+    // porch, doormat and snow
+    r(-ox, 64, W, 8, "#dfe8f5"); r(-ox, 64, W, 1, "#c4d2e8");
+    for (let x = -ox; x < W - ox; x += 1) { const hgt = Math.round(1.5 + Math.sin(x * 0.21) + Math.sin(x * 0.07 + 1) * 1.2); if (x < 36 || x > 76) r(x, 64 - hgt, 1, hgt, "#dfe8f5"); }
+    r(44, 64, 24, 4, "#6e4a2e"); r(45, 65, 22, 2, "#8a5d3a");
+    // two little snowy firs by the door
+    for (const fx of [24, 88]) {
+      for (let y = 0; y < 22; y++) { const w = Math.floor(y * 0.36) + (y % 6 > 3 ? 1 : 0); r(fx - w, 41 + y, w * 2 + 1, 1, y % 3 ? "#1f5a34" : "#2b7444"); if (y % 6 === 4) r(fx - w, 41 + y, w * 2 + 1, 1, "#dfe8f5"); }
+      r(fx - 1, 63, 3, 2, "#4a2c1c");
+      for (let k = 0; k < 5; k++) { const y = 46 + k * 4, w = Math.floor((y - 41) * 0.36); if (Math.sin(t * 3 + k + fx) > -0.2) r(fx - w + ((k * 5) % (w * 2 + 1)), y, 1, 1, BULBS[(k + fx) % 5]); }
+      r(fx, 40, 1, 1, "#ffd36b");
+    }
+    g.restore();
+    // falling snow
+    for (let i = 0; i < 34; i++) {
+      const sp = 4 + hash(i) * 6, x = (hash(i + 50) * W + Math.sin(t * 0.8 + i) * 2 + W) % W;
+      const y = (hash(i + 90) * H + t * sp) % H;
+      r(x, y, 1, 1, i % 3 ? "rgba(255,255,255,.85)" : "rgba(255,255,255,.45)");
+    }
+  }
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  fit();
+  new ResizeObserver(() => { fit(); draw(performance.now() / 1000); }).observe(cv);
+  if (still) draw(0);
+  else {
+    let last = 0;
+    const tick = (ms) => {
+      requestAnimationFrame(tick);
+      if ((!door.fast && ms - last < 66) || document.hidden) return;   // about 15 frames a second, every frame while the door swings
+      last = ms;
+      draw(ms / 1000);
+    };
+    requestAnimationFrame(tick);
+  }
 }
+
+// ---- tapping a card flies into it: into the tree, or the door swings open and we fly through ----
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const easeInOut = (k) => (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2);
+function swingDoor(ms) {
+  door.fast = true;
+  return new Promise((done) => {
+    const t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / ms);
+      door.open = easeInOut(k);
+      if (k < 1) requestAnimationFrame(step); else done();
+    };
+    requestAnimationFrame(step);
+  });
+}
+let flying = false;
+for (const a of document.querySelectorAll(".door")) a.addEventListener("click", async (e) => {
+  try { tg.HapticFeedback.impactOccurred("light"); } catch (err) {}
+  if (reduceMotion || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // just open it
+  e.preventDefault();
+  if (flying) return;
+  flying = true;
+  const view = a.querySelector(".view"), isRoom = a.getAttribute("href") === "room/";
+  const rc = view.getBoundingClientRect();
+  // lift the picture out of its card, so it can grow past the card's edges
+  const hold = document.createElement("div");
+  hold.style.height = rc.height + "px";
+  view.replaceWith(hold);
+  Object.assign(view.style, {
+    position: "fixed", left: rc.left + "px", top: rc.top + "px", width: rc.width + "px", height: rc.height + "px",
+    zIndex: 5, borderRadius: "14px 14px 0 0",
+  });
+  document.body.append(view);
+  document.querySelector("main").animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" });
+  if (isRoom) { try { tg.HapticFeedback.impactOccurred("medium"); } catch (err) {} await swingDoor(650); }
+  // aim at the open doorway, or the middle of the tree, and grow until it fills the screen
+  let fx, fy, S;
+  if (isRoom) {
+    const f = door.focus();
+    fx = f.x * rc.width; fy = f.y * rc.height;
+    S = Math.max((innerWidth * 1.4) / (f.w * rc.width), (innerHeight * 1.4) / (f.h * rc.height));
+  } else {
+    const p = view.querySelector("pre").getBoundingClientRect();
+    fx = p.left + p.width / 2 - rc.left; fy = p.top + p.height * 0.55 - rc.top;
+    S = 9;
+  }
+  const dx = innerWidth / 2 - (rc.left + fx), dy = innerHeight / 2 - (rc.top + fy);
+  view.style.transformOrigin = `${fx}px ${fy}px`;
+  const fly = view.animate(
+    [{ transform: "none" }, { transform: `translate(${dx}px, ${dy}px) scale(${S})` }],
+    { duration: 950, easing: "cubic-bezier(.5, 0, .85, .3)", fill: "forwards" }
+  );
+  // fade into the next page's background, so the switch is seamless
+  const veil = document.createElement("div");
+  veil.style.cssText = `position:fixed;inset:0;z-index:6;pointer-events:none;opacity:0;background:${isRoom ? "#070a1c" : "#0b1322"}`;
+  document.body.append(veil);
+  veil.animate([{ opacity: 0 }, { opacity: 1 }], { delay: 620, duration: 330, fill: "forwards" });
+  await fly.finished;
+  location.href = a.href;
+});
+// the browser's back button can restore this page exactly as it was left, mid-flight: start it fresh instead
+addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
 </script>
 </body>
 </html>
