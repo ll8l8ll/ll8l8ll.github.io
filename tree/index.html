@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
   /* Layout: one full-screen night scene. A canvas draws a character grid; the
-     tree is a 3D point cloud projected into that grid. Intro card sits on top. */
+     tree is a 3D point cloud projected into that grid. */
   :root {
     --bg: #0b1322;        /* winter night */
     --bg-2: #13203a;      /* raised surface */
@@ -43,31 +43,6 @@
   .stage:active { cursor: grabbing; }
   #c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
-  #message {
-    position: absolute;
-    left: 0; right: 0;
-    display: grid;
-    justify-items: center;
-    gap: 0.35em;
-    padding-left: max(16px, env(safe-area-inset-left, 0px));
-    padding-right: max(16px, env(safe-area-inset-right, 0px));
-    font-size: clamp(18px, 5.4vw, 28px);
-    font-weight: 500;
-    text-align: center;
-    pointer-events: none;
-    text-shadow: 0 0 12px rgba(255, 211, 107, 0.25);
-  }
-  #message .line { min-height: 1.3em; white-space: pre-wrap; }
-  #message .line + .line { font-size: 0.6em; color: var(--muted); font-weight: 400; text-shadow: none; }
-  .cursor {
-    display: inline-block;
-    width: 0.55em; height: 1em;
-    margin-left: 2px;
-    vertical-align: -0.12em;
-    background: var(--gold);
-    animation: blink 1s steps(1) infinite;
-  }
-  @keyframes blink { 50% { opacity: 0; } }
   #hint {
     position: absolute;
     left: 0; right: 0;
@@ -97,7 +72,7 @@
   #replay:hover, #replay:focus-visible { color: var(--gold); outline: none; }
   #sound {
     position: absolute;
-    top: max(12px, env(safe-area-inset-top, 0px));
+    bottom: max(10px, env(safe-area-inset-bottom, 0px));
     left: max(12px, env(safe-area-inset-left, 0px));
     appearance: none;
     border: 0;
@@ -110,117 +85,33 @@
   }
   #sound:hover, #sound:focus-visible { color: var(--gold); outline: none; }
 
+  /* back to the start menu: top left, same corner as in the room */
   #menu {
     position: fixed;
-    bottom: max(10px, env(safe-area-inset-bottom, 0px));
+    top: max(12px, env(safe-area-inset-top, 0px));
     left: max(12px, env(safe-area-inset-left, 0px));
     z-index: 3;
     color: var(--dim);
     font: 400 13px var(--mono);
     letter-spacing: 0.06em;
-    padding: 12px 8px;
+    padding: 8px;
     text-decoration: none;
   }
   #menu:hover, #menu:focus-visible { color: var(--gold); outline: none; }
 
-  /* Intro */
-  #intro {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    padding-left: max(16px, env(safe-area-inset-left, 0px));
-    padding-right: max(16px, env(safe-area-inset-right, 0px));
-    background: var(--bg);
-    transition: opacity 0.6s ease, transform 0.6s ease;
-    z-index: 2;
-    cursor: default;
-  }
-  #intro.leaving { opacity: 0; transform: scale(1.05); pointer-events: none; }
-  .intro-inner { display: grid; justify-items: center; gap: 22px; text-align: center; max-width: 32ch; }
-  .gift {
-    margin: 0;
-    font-family: var(--mono);
-    font-variant-ligatures: none;
-    text-align: left; /* the parent centers text; ASCII art rows must line up */
-    font-size: 13px;
-    line-height: 1.1;
-    color: #ff5a5f;
-    text-shadow: 0 0 8px rgba(255, 90, 95, 0.45);
-    animation: float 2.4s ease-in-out infinite;
-  }
-  .gift i { font-style: normal; }
-  .gift .g { color: var(--gold); text-shadow: 0 0 8px rgba(255, 211, 107, 0.5); }  /* ribbon and bow */
-  .gift .d { color: #a8343c; text-shadow: none; }                                 /* side in shadow, lid texture */
-  .gift .w { color: #f3f6fb; text-shadow: 0 0 6px rgba(255, 255, 255, 0.5); }      /* snowflake print */
-  .gift .m { color: #ffb3b6; text-shadow: none; }
-  .gift .t { color: #fff1cf; text-shadow: 0 0 6px rgba(255, 241, 207, 0.8); animation: twinkle 2.2s ease-in-out infinite; }
-  @keyframes twinkle { 0%, 100% { opacity: 0.15; } 50% { opacity: 1; } }
-  @keyframes float { 50% { transform: translateY(-6px) rotate(-1.5deg); } }
-  .intro-title { margin: 0; font-size: 20px; font-weight: 500; text-wrap: balance; }
-  .intro-sub { margin: -10px 0 0; font-size: 13px; color: var(--muted); }
-  #open {
-    appearance: none;
-    border: 1px solid var(--gold);
-    background: var(--bg-2);
-    color: var(--text);
-    font: 500 16px/1 var(--mono);
-    letter-spacing: 0.06em;
-    padding: 16px 30px;
-    border-radius: 999px;
-    cursor: pointer;
-    animation: ping 2s ease-out infinite;
-  }
-  #open:hover { background: #1b2a48; }
-  #open:focus-visible { outline: 2px solid var(--text); outline-offset: 4px; }
-  #open:active { transform: scale(0.97); }
-  @keyframes ping {
-    0% { box-shadow: 0 0 0 0 rgba(255, 211, 107, 0.4); }
-    80%, 100% { box-shadow: 0 0 0 18px rgba(255, 211, 107, 0); }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .gift, .gift .t, #open, .cursor { animation: none; }
-  }
 </style>
 </head>
 <body>
 <a id="menu" href="../">&lt; меню</a>
 <div class="stage" id="stage">
   <canvas id="c" aria-hidden="true"></canvas>
-  <div id="message" aria-live="polite"><div class="line" id="line1"></div><div class="line" id="line2"></div></div>
   <div id="hint">тык для салюта</div>
   <button id="replay" type="button" hidden>ещё раз</button>
-  <button id="sound" type="button" hidden>звук вкл</button>
+  <button id="sound" type="button">звук вкл</button>
 
-  <div id="intro">
-    <div class="intro-inner">
-<pre class="gift" aria-hidden="true">   <i class="t" style="animation-delay:0s">+</i>     <i class="g">.--.</i>     <i class="g">.--.</i>
-        <i class="g">/</i>    <i class="g">\</i>   <i class="g">/</i>    <i class="g">\</i>   <i class="t" style="animation-delay:0.7s">*</i>
-        <i class="g">\</i>  <i class="g">.--\_/--.</i>  <i class="g">/</i>  <i class="t" style="animation-delay:1.9s">.</i>
- <i class="t" style="animation-delay:1.3s">.</i>       <i class="g">'-'</i>  <i class="g">(_)</i>  <i class="g">'-'</i>
-     _________<i class="g">/__\</i>_______
-<i class="t" style="animation-delay:0.4s">*</i>   /         <i class="g">//</i>        /<i class="d">|</i>
-   /_________<i class="g">//</i>________/ <i class="d">|</i>
-   |<i class="d">#########</i><i class="g">||</i><i class="d">########</i>| <i class="d">|</i>
-   |_________<i class="g">||</i>________|<i class="d">/|</i> <i class="t" style="animation-delay:1.0s">+</i>
-   | <i class="w">*</i>   <i class="m">.</i>   <i class="g">||</i>  <i class="m">.</i>   <i class="w">*</i> | <i class="d">|</i>
-   |<i class="g">=========||========</i>| <i class="d">|</i>
-<i class="t" style="animation-delay:1.6s">+</i>  |   <i class="m">.</i>   <i class="w">*</i> <i class="g">||</i>  <i class="w">*</i>   <i class="m">.</i> | <i class="d">|</i>
-   | <i class="m">.</i>   <i class="w">*</i>   <i class="g">||</i> <i class="m">.</i>   <i class="w">*</i>  | <i class="d">/</i>
-   |_________<i class="g">||</i>________|<i class="d">/</i>  <i class="t" style="animation-delay:0.2s">*</i></pre>
-      <p class="intro-title">мне было скучно и я сделал это</p>
-      <p class="intro-sub">надеюсь понравится)</p>
-      <button id="open" type="button">открыть</button>
-    </div>
-  </div>
 </div>
 
 <script>
-// ---- edit these two lines to change what the person sees ----
-const MESSAGE = "тебе для новогоднего настроения🥳";
-const SUBLINE = "осталось только настоящую поставить)";
-// --------------------------------------------------------------
-
 // ---- Telegram Mini App hooks (no-ops in a normal browser) ----
 const tg = window.Telegram && window.Telegram.WebApp;
 function haptic(kind) {
@@ -269,16 +160,12 @@ const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const stage = document.getElementById("stage");
 const canvas = document.getElementById("c");
 const ctx = canvas.getContext("2d");
-const msgBox = document.getElementById("message");
-const line1 = document.getElementById("line1");
-const line2 = document.getElementById("line2");
 const hint = document.getElementById("hint");
-const intro = document.getElementById("intro");
 const replayBtn = document.getElementById("replay");
 
 // grid + camera
 let W = 0, H = 0, dpr = 1, fs = 10, cw = 6, lh = 12, cols = 0, rows = 0, ox = 0, oy = 0;
-let S = 20, S0 = 20, ax = 2, cx = 0, baseRow = 0, midRow = 0; // S = S0 * zoom
+let S = 20, S0 = 20, ax = 2, cx = 0, midRow = 0; // S = S0 * zoom
 const CAM_D = 3.2; // camera distance (in tree heights) for perspective
 // zoom: pinch / mouse wheel. The tree is re-sampled when zoom moves far from the
 // density it was built for, so zooming in never shows gaps between characters.
@@ -307,7 +194,7 @@ let flakes = [], sky = [], sparks = [], rings = [], lit = [];
 // state
 let yaw = 0.6, pitch = 0.16, yawVel = 0.3, pitchVel = 0, autoVel = reduce ? 0 : 0.3;
 let wobble = 0, lightBoost = 0, growY = -1, phase = "idle", t0 = 0, last = 0;
-let typingTimer = null, raf = 0, started = false, drag = null;
+let hintTimer = null, raf = 0, started = true, drag = null;
 
 const TIERS = [
   { y0: 0.08, y1: 0.36, R: 0.47 },
@@ -349,12 +236,10 @@ function layout() {
   S0 = Math.min(rows * 0.56, (cols * 0.86) / (1.0 * ax));
   S = S0 * zoom;
   cx = (cols - 1) / 2;
-  baseRow = Math.round(rows * 0.68);
-  midRow = baseRow - 0.5 * S0; // the tree's middle stays put while zooming
+  midRow = rows / 2; // the tree sits in the middle of the screen and stays put while zooming
   const n = cols * rows;
   ch = new Array(n).fill("");
   colr = new Uint8Array(n); zb = new Float32Array(n); kindBuf = new Uint8Array(n);
-  msgBox.style.top = Math.round(oy + (baseRow + 0.12 * S0 + 2) * lh) + "px";
   buildScene();
   buildSnow();
 }
@@ -620,7 +505,7 @@ function frame(nowMs) {
       Sound.star();
       Sound.startMusic();
       showKitty(now);
-      startTyping();
+      showHint();
     }
   }
 
@@ -1009,7 +894,7 @@ function tapAt(clientX, clientY) {
 // ---- sound: everything is synthesized with Web Audio, no audio files ----
 const Sound = (() => {
   let ac = null, master, sfx, music, windGain, windFilter, noiseBuf;
-  let on = true, musicOn = false, evIdx = 0, loopStart = 0;
+  let on = true, musicOn = false, wantMusic = false, evIdx = 0, loopStart = 0;
   try { on = localStorage.getItem("tree-sound") !== "off"; } catch (e) {}
 
   const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
@@ -1207,12 +1092,6 @@ const Sound = (() => {
       if (ac) master.gain.setTargetAtTime(on ? 1 : 0, ac.currentTime, 0.05);
       return on;
     },
-    open() {
-      if (!init()) return;
-      const t = ac.currentTime + 0.02;
-      [72, 76, 79, 84].forEach((m, i) => bell(m, t + i * 0.07, 0.2, 1.6));
-      jingle(t + 0.05, 0.1);
-    },
     grow(sec) {
       if (!ac) return;
       const t = ac.currentTime + 0.05;
@@ -1289,7 +1168,14 @@ const Sound = (() => {
       windGain.gain.setTargetAtTime(v * 0.08, ac.currentTime, 0.12);
       windFilter.frequency.setTargetAtTime(450 + v * 1800, ac.currentTime, 0.12);
     },
+    // browsers only allow sound after a tap on the page, so this runs on the first one
+    unlock() {
+      if (!init()) return false;
+      if (wantMusic) this.startMusic();
+      return true;
+    },
     startMusic() {
+      wantMusic = true;
       if (!ac || musicOn) return;
       musicOn = true;
       evIdx = 0;
@@ -1372,37 +1258,17 @@ stage.addEventListener("wheel", (e) => {
 // keep iOS from zooming the whole page instead
 document.addEventListener("gesturestart", (e) => e.preventDefault());
 
-// ---- message typing ----
-function typeInto(el, text, speed, done) {
-  text = Array.from(text);
-  let i = 0;
-  const cursor = document.createElement("span");
-  cursor.className = "cursor";
-  el.textContent = "";
-  el.appendChild(cursor);
-  const step = () => {
-    if (i < text.length) {
-      cursor.before(text[i++]);
-      typingTimer = setTimeout(step, speed + Math.random() * 40);
-    } else {
-      cursor.remove();
-      if (done) done();
-    }
-  };
-  typingTimer = setTimeout(step, 400);
-}
-function startTyping() {
-  typeInto(line1, MESSAGE, 85, () =>
-    typeInto(line2, SUBLINE, 45, () => {
-      hint.classList.add("show");
-      replayBtn.hidden = false;
-    })
-  );
+
+// once the tree is done: show the firework hint and the replay button
+function showHint() {
+  hintTimer = setTimeout(() => {
+    hint.classList.add("show");
+    replayBtn.hidden = false;
+  }, 1200);
 }
 
 function begin() {
-  clearTimeout(typingTimer);
-  line1.textContent = ""; line2.textContent = "";
+  clearTimeout(hintTimer);
   hint.classList.remove("show");
   replayBtn.hidden = true;
   sparks = []; rings = [];
@@ -1411,7 +1277,7 @@ function begin() {
   if (zoom !== 1) setZoom(1);
   t0 = performance.now() / 1000;
   if (reduce) {
-    growY = 9; phase = "live"; Sound.startMusic(); showKitty(t0); startTyping();
+    growY = 9; phase = "live"; Sound.startMusic(); showKitty(t0); showHint();
   } else {
     growY = -1; phase = "grow"; yawVel = 3;
     Sound.grow(3);
@@ -1425,16 +1291,12 @@ soundBtn.addEventListener("click", (e) => {
   soundBtn.textContent = Sound.toggle() ? "звук вкл" : "звук выкл";
 });
 
-document.getElementById("open").addEventListener("click", () => {
-  haptic("medium");
-  Sound.open();
-  soundBtn.hidden = false;
-  intro.classList.add("leaving");
-  setTimeout(() => (intro.hidden = true), 620);
-  started = true;
-  try { if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(() => {}); } catch (e) {}
-  begin();
-});
+// sound can only start after a tap, so the first touch anywhere turns it on
+function wakeSound() {
+  if (!Sound.unlock()) return;
+  for (const ev of ["pointerdown", "keydown"]) removeEventListener(ev, wakeSound, true);
+}
+for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, wakeSound, true);
 replayBtn.addEventListener("click", (e) => { e.stopPropagation(); begin(); });
 
 let resizeTimer;
@@ -1443,11 +1305,13 @@ addEventListener("resize", () => {
   resizeTimer = setTimeout(layout, 120);
 });
 
-// boot: draw the night scene behind the intro right away
+// boot: the tree starts growing as soon as the page opens
 (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
   layout();
   cancelAnimationFrame(raf);
   raf = requestAnimationFrame(frame);
+  try { if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(() => {}); } catch (e) {}
+  begin();
 });
 </script>
 </body>
