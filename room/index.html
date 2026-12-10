@@ -407,6 +407,7 @@ let wallBack, wallRight, curtains;
 
 /* ================= TV wall: TV, white glossy console, oak cabinet ================= */
 let tvScreen;
+const drawers = [];
 const tvCanvas = document.createElement('canvas');
 tvCanvas.width = 112; tvCanvas.height = 60;
 const tctx = tvCanvas.getContext('2d');
@@ -420,8 +421,10 @@ const glowParts = new Vox();
   v.fill(-23, 20, -40, 7, 37, -39, (x, y) => (x === -23 || x === 6 || y === 20 || y === 36) ? 0x1d1e22 : 0x111215);
   // light oak low cabinet (left)
   v.shape(-50, 0, -40, -14, 7, -31, () => true, (x, y, z) => (z === -32 && y === 4) ? 0x9c9ea4 : oak(x, y, z));
-  // long white glossy console (sits on the oak cabinet, floats on the right)
-  v.shape(-34, 7, -40, 18, 12, -32, () => true, (x, y, z) => (z === -33 && y === 9) ? 0xa9aaae : white(x, y, z), { top: false });
+  // white glossy console under the TV (sits on the oak cabinet, floats on the right), with two drawers (separate meshes below)
+  v.shape(-34, 7, -40, 18, 12, -32, () => true, white, { top: false });
+  for (let x = -32; x < 16; x++) for (let y = 8; y < 11; y++) for (let z = -39; z < -32; z++) v.set(x, y, z, null);
+  for (let x = -32; x < 16; x++) for (let y = 8; y < 11; y++) v.recolor(x, y, -40, 0xd3d4d8);      // back wall a touch darker
   // taller white cabinet on the right
   v.shape(14, 11, -40, 31, 22, -33, () => true, (x, y, z) => (z === -34 && (y === 18 || y === 14)) ? 0xa9aaae : white(x, y, z), { top: false });
   // stuff underneath: cardboard boxes, fan box
@@ -438,6 +441,75 @@ const glowParts = new Vox();
   v.fill(26, 22, -38, 30, 25, -35, 0xd9c29a);
   v.fill(27, 25, -37, 29, 28, -36, (x, y) => y === 27 ? 0xd9c29a : null);
   addVox(v);
+  // a drawer: front panel with the grey groove as its handle, a shallow box behind it, and what's inside
+  const drawer = (x0, x1, reopen, contents) => {
+    const d = new Vox();
+    d.fill(x0, 8, -33, x1, 11, -32, (x, y) => (y === 9 && x > x0 && x < x1 - 1) ? 0xa9aaae : white(x, y, -33));
+    d.fill(x0, 8, -39, x1, 9, -33, white);                                                       // bottom
+    d.fill(x0, 9, -39, x0 + 1, 10, -33, white); d.fill(x1 - 1, 9, -39, x1, 10, -33, white);      // sides
+    d.fill(x0, 9, -39, x1, 10, -38, white);                                                      // back
+    const mesh = addVox(d);
+    contents(mesh);
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 5, 8), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+    hit.position.set((x0 + x1) / 2, 9.5, -36);                                                   // tapping its part of the console counts too
+    scene.add(hit);
+    drawers.push({ mesh, hit, reopen, from: 0, to: 0, t0: 0, dur: 1, slow: false, done: true });
+  };
+  // things in the drawers are built on a 4x finer grid; (x, z) is where their sub-grid origin sits on the drawer floor
+  const small = (parent, x, z, build) => {
+    const f = new Vox(); build(f);
+    const m = addVox(f, { parent }); m.scale.setScalar(0.25); m.position.set(x, 9, z);
+  };
+  drawer(-32, -8, 0, (mesh) => {
+    // left: a gaming keyboard (dark keycaps, rainbow light between the keys) ...
+    small(mesh, -30.7, -38, (f) => {
+      const rgb = [0xff4d6d, 0xff9f40, 0xffe14d, 0x5ee07a, 0x4dd8ff, 0x5b7bff, 0xb66bff];
+      const rows = [                                                                             // key widths per row, back to front
+        [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+        [5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5],
+        [6, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8],
+        [8, 3, 3, 3, 3, 3, 3, 3, 3, 3, 10],
+        [4, 4, 4, 25, 4, 4, 4]];                                                                 // every row is 55 wide with its gaps
+      f.fill(0, 0, 0, 57, 1, 20, (x, y, z) => (x === 0 || x === 56 || z === 19) ? 0x16171b : rgb[Math.floor(x / 8) % rgb.length]);
+      rows.forEach((row, r) => {
+        let x = 1;
+        for (const w of row) { f.fill(x, 1, r * 4, x + w, 2, r * 4 + 3, (r === 0 && x === 1) ? 0xd8343f : 0x2c2e34); x += w + 1; }
+      });
+    });
+    // ... and a black Xbox-style gamepad: offset sticks, d-pad, coloured A/B/X/Y and the round guide button
+    small(mesh, -15.7, -37.6, (f) => {
+      const body = 0x1d1e22, top = 0x26272c;
+      for (let x = 0; x < 25; x++) for (let z = 0; z < 17; z++) {
+        const shell = ((x - 12) / 10) ** 2 + ((z - 4.5) / 4.5) ** 4 <= 1;
+        const grip = ((x - 5) / 3.6) ** 2 + ((z - 10.5) / 5) ** 2 <= 1 || ((x - 19) / 3.6) ** 2 + ((z - 10.5) / 5) ** 2 <= 1;   // two grips with a gap between
+        if (shell || grip) f.fill(x, 0, z, x + 1, 2, z + 1, (xx, y) => y ? top : body);
+      }
+      f.fill(5, 2, 1, 9, 3, 2, 0x2e3036); f.fill(16, 2, 1, 20, 3, 2, 0x2e3036);                  // bumpers
+      const stick = (cx, cz) => { f.fill(cx - 1, 2, cz - 1, cx + 2, 3, cz + 2, 0x34363c); f.set(cx, 3, cz, 0x44464d); };
+      stick(6, 4); stick(15, 7);                                                                 // left stick up, right stick down
+      [[9, 7], [8, 7], [10, 7], [9, 6], [9, 8]].forEach(([x, z]) => f.set(x, 2, z, 0x3a3c42));  // d-pad
+      f.set(19, 2, 2, 0xf2c230); f.set(17, 2, 4, 0x3f7fe0); f.set(21, 2, 4, 0xe0433c); f.set(19, 2, 6, 0x5cc85c);   // Y X B A
+      f.set(12, 2, 2, 0xf4f6fa); f.set(10, 2, 4, 0x6b6d74); f.set(14, 2, 4, 0x6b6d74);           // guide, view, menu
+    });
+  });
+  drawer(-8, 16, 0.75, (mesh) => {
+    // right: the iron-grey hair dryer lying on its side, pink ring towards the room, handle to the right, cable behind
+    small(mesh, -3, -38, (f) => {
+      const iron = 0x5d5f66, fuchsia = 0xd1287a;
+      for (let x = 0; x < 7; x++) for (let y = 0; y < 7; y++) {
+        const r = Math.hypot(x + 0.5 - 3.5, y + 0.5 - 3.5);
+        if (r > 3.6 || r < 1.2) continue;                                                        // round head with the hole through it
+        f.fill(x, y, 10, x + 1, y + 1, 17, (xx, yy, z) => z === 16 || r < 1.9 ? fuchsia : iron);
+      }
+      f.fill(7, 2, 11, 21, 6, 15, (x, y, z) => x >= 17 ? (((x + y + z) & 1) ? 0x3e4046 : 0x8a8c93) : iron);   // handle, mesh filter at the end
+      f.set(8, 4, 15, 0xc9cbd0); f.set(10, 4, 15, 0x9fb4cc);                                     // the two buttons
+      f.fill(21, 3, 12, 24, 5, 14, (x) => (x & 1) ? 0x2a2b30 : 0x7a7c83);                         // ribbed cable end
+      const cable = 0x15161a;
+      f.set(24, 2, 12, cable); f.set(25, 1, 12, cable);
+      f.fill(26, 0, 12, 36, 1, 13, cable); f.fill(35, 0, 4, 36, 1, 12, cable);
+      f.fill(28, 0, 4, 35, 1, 5, cable); f.fill(28, 0, 5, 29, 1, 9, cable);
+    });
+  });
   glowParts.sphere(-28.5, 16.5, -35.5, 2.6, (x, y, z) => h3(x, y, z) < 0.3 ? 0xcfe6ff : 0x9ec9ff);
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(28, 15), new THREE.MeshBasicMaterial({ map: tvTex, toneMapped: false }));
   screen.position.set(-8, 28.5, -38.95);
@@ -1065,6 +1137,28 @@ const COOKIE_HIT = new THREE.Mesh(new THREE.BoxGeometry(9, 3, 8), new THREE.Mesh
   scene.add(COOKIE_HIT);
 }
 const isCookie = o => o === COOKIE_HIT || cookies.includes(o);
+
+/* ================= drawers under the TV (tap: slide out / in; the right one often slides back out by itself) ================= */
+const DRAWER_OUT = 6.5;                                                    // how far a drawer comes out
+const drawerOf = o => drawers.find(d => o === d.mesh || o === d.hit || o.parent === d.mesh);
+function moveDrawer(dr, now, to, dur, delay = 0, slow = false) {
+  Object.assign(dr, { from: dr.mesh.position.z, to, t0: now + delay, dur, slow, done: false });
+}
+function toggleDrawer(dr, now) {
+  if (dr.to === 0) moveDrawer(dr, now, DRAWER_OUT, 0.45);                  // in or going in: pull it out
+  else moveDrawer(dr, now, 0, 0.35);                                       // out or coming out: push it in
+  try { window.Telegram?.WebApp?.HapticFeedback?.impactOccurred('light'); } catch (e) {}
+}
+function updateDrawers(now) {
+  for (const dr of drawers) {
+    const k = Math.min(1, Math.max(0, (now - dr.t0) / dr.dur));
+    const e = dr.slow ? k * k * (3 - 2 * k) : 1 - (1 - k) ** 3;            // the slow slide starts and ends gently, taps are snappy
+    dr.mesh.position.z = dr.from + (dr.to - dr.from) * e;
+    if (k < 1 || dr.done) continue;
+    dr.done = true;
+    if (dr.to === 0 && Math.random() < dr.reopen) moveDrawer(dr, now, DRAWER_OUT, 3.2, 0.6, true);   // it won't stay shut
+  }
+}
 const COOKIE_JUMP = 0.6;
 function jumpCookies(now) {
   cookies.forEach((c, i) => {
@@ -1769,6 +1863,7 @@ renderer.domElement.addEventListener('pointerup', ev => {
   else if (isTree(h.object)) toggleTree();
   else if (h.object.parent === garland.g) toggleGarland();
   else if (isCookie(h.object)) jumpCookies(clock.elapsedTime);
+  else if (drawerOf(h.object)) toggleDrawer(drawerOf(h.object), clock.elapsedTime);
   else if (isCouple(h.object)) startKiss();
   else if (h.object === tvScreen) {
     nextChannel();
@@ -1858,6 +1953,7 @@ function frame() {
   steamGeo.attributes.position.needsUpdate = true;
 
   updateCookies(t);
+  updateDrawers(t);
   const kz = updateKiss(t);
   for (const p of people) {
     p.bodyM.scale.x = 1 + 0.03 * Math.sin(t * 1.6 + p.phase) + 0.05 * kz.hug;
