@@ -290,7 +290,28 @@ controls.update();
 renderer.domElement.addEventListener('wheel', () => { controls.zoomSpeed = settings.zoomSpeed * ZOOM_K.wheel; }, { capture: true, passive: true });
 renderer.domElement.addEventListener('pointerdown', e => {
   controls.zoomSpeed = settings.zoomSpeed * (e.pointerType === 'touch' ? ZOOM_K.touch : ZOOM_K.wheel);
+  controls.panSpeed = 1;
 }, { capture: true });
+// two fingers either zoom or move, never both: the first few pixels decide, and it stays so until a finger lifts
+const fingers = new Map();
+let pinch = null;                                                            // where an undecided two-finger gesture began
+const spread = () => { const [a, b] = [...fingers.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'touch') return;
+  if (e.isPrimary) fingers.clear();
+  fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  pinch = fingers.size === 2 ? spread() : null;
+  if (pinch) controls.zoomSpeed = controls.panSpeed = 0;                     // speed 0 keeps OrbitControls tracking, so nothing jumps once decided
+}, { capture: true });
+renderer.domElement.addEventListener('pointermove', e => { if (fingers.has(e.pointerId)) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); }, { capture: true });
+for (const type of ['pointerup', 'pointercancel']) renderer.domElement.addEventListener(type, e => { fingers.delete(e.pointerId); pinch = null; }, { capture: true });
+function decidePinch() {                                                     // once a frame: by then both fingers have reported their move
+  if (!pinch) return;
+  const s = spread(), zoom = Math.abs(s.d - pinch.d), move = Math.hypot(s.x - pinch.x, s.y - pinch.y);
+  if (Math.max(zoom, move) < 8) return;
+  if (zoom > move) controls.zoomSpeed = settings.zoomSpeed * ZOOM_K.touch; else controls.panSpeed = 1;
+  pinch = null;
+}
 
 const MAT = new THREE.MeshLambertMaterial({ vertexColors: true });
 const GLOW = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -2651,6 +2672,7 @@ function updateTreeLights(t, level) {
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   updateFlight(dt);
+  decidePinch();
   controls.update();
   keepInside();
 
