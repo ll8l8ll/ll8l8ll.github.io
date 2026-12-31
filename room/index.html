@@ -22,6 +22,25 @@
   #menu { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left));
           width: 44px; height: 44px; background: rgba(27,18,32,.72); z-index: 5; display: grid; place-items: center;
           box-shadow: 0 0 0 2px var(--ui-line), 0 0 0 4px rgba(0,0,0,.35); -webkit-tap-highlight-color: transparent; }
+  #nav { position: fixed; bottom: calc(18px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 5; display: flex; gap: 14px; }
+  #nav[hidden] { display: none; }
+  #nav button { height: 44px; padding: 0 12px; white-space: nowrap; border: 0; background: rgba(27,18,32,.8); color: var(--ui-text); font: var(--ui-font); font-size: 14px;
+        box-shadow: 0 0 0 2px var(--ui-line), 0 0 0 4px rgba(0,0,0,.35); cursor: pointer; display: flex; align-items: center; gap: 10px;
+        -webkit-tap-highlight-color: transparent; }
+  #nav button:active { transform: translateY(1px); }
+  #go.kitchen svg { transform: scaleX(-1); }
+  #nav svg { width: 20px; height: 20px; shape-rendering: crispEdges; }
+  /* ---------- words of the New Year scene ---------- */
+  #cap { position: fixed; left: 50%; bottom: calc(11vh + env(safe-area-inset-bottom)); transform: translate(-50%, 10px); z-index: 6;
+         width: max-content; max-width: calc(100vw - 40px); box-sizing: border-box; padding: 16px 20px; text-align: center; white-space: pre-line;
+         color: var(--ui-text); background: rgba(27,18,32,.86); font: var(--ui-font); font-size: 17px; line-height: 1.5;
+         box-shadow: 0 0 0 2px var(--ui-accent2), 0 0 0 4px rgba(0,0,0,.4); opacity: 0; visibility: hidden; transition: opacity .5s, transform .5s, visibility .5s; }
+  #cap.on { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+  #cap p { margin: 0; }
+  #cap.big p { font-size: 22px; color: var(--ui-accent2); }
+  #cap button { display: none; margin: 14px auto 0; height: 44px; padding: 0 20px; border: 0; font: inherit; color: #1b1220; background: var(--ui-accent2);
+                box-shadow: 0 0 0 2px #120b16; cursor: pointer; }
+  #cap.ask button { display: block; }
   #gear:active, #menu:active { transform: translateY(1px); }
   #gear svg, #menu svg { width: 26px; height: 26px; shape-rendering: crispEdges; }
   #settings { position: fixed; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center;
@@ -51,7 +70,7 @@
   .switch span::after { content: ""; position: absolute; top: 4px; left: 4px; width: 16px; height: 16px; background: var(--ui-dim);
                         transition: transform .15s steps(3); }
   .switch input:checked + span::after { transform: translateX(22px); background: var(--ui-accent); }
-  .switch input:focus-visible + span, .seg button:focus-visible, .btns button:focus-visible, #gear:focus-visible, #menu:focus-visible {
+  .switch input:focus-visible + span, .seg button:focus-visible, .btns button:focus-visible, #gear:focus-visible, #menu:focus-visible, #nav button:focus-visible, #cap button:focus-visible {
     outline: 2px solid var(--ui-accent2); outline-offset: 2px; }
   .seg { display: flex; gap: 8px; margin-top: 8px; }
   .seg button, .btns button { flex: 1; font: inherit; color: var(--ui-text); background: #120b16; border: 0; padding: 9px 6px;
@@ -76,6 +95,8 @@
 <button id="gear" aria-label="Настройки" title="Настройки">
   <svg viewBox="0 0 13 13" aria-hidden="true"><path fill="#f3e6d0" d="M5 0h3v2h1v1h1V2h2v2h-1v1h1v1h1v1h-2v1h1v2h-2v-1H9v1H8v2H5v-2H4v1H2V9h1V8H2V7H0V6h2V5h1V4H2V2h2v1h1zM5 5v3h3V5z"/></svg>
 </button>
+<div id="nav"><button id="go"><svg viewBox="0 0 13 13" aria-hidden="true"><path fill="#ffd36a" d="M7 2h2v1h1v1h1v1h1v2h-1v1h-1v1H9v1H7V8H1V5h6z"/></svg><span>на кухню</span></button></div>
+<div id="cap" aria-live="polite"><p></p><button></button></div>
 <div id="settings" role="dialog" aria-modal="true" aria-labelledby="set-title">
   <div class="panel">
     <h2><span id="set-title">Настройки</span><button class="x" data-close aria-label="Закрыть">✕</button></h2>
@@ -260,7 +281,7 @@ controls.target.set(2, 17, 2);
     controls.target.z + R * Math.sin(polar) * Math.cos(az));
 }
 Object.assign(controls, {
-  enableDamping: true, dampingFactor: 0.08, rotateSpeed: settings.rotateSpeed, zoomSpeed: settings.zoomSpeed * ZOOM_K.wheel, enablePan: false,
+  enableDamping: true, dampingFactor: 0.08, rotateSpeed: settings.rotateSpeed, zoomSpeed: settings.zoomSpeed * ZOOM_K.wheel, enablePan: true, screenSpacePanning: false,   // two fingers or the right mouse button: move over the floor
   minZoom: 0.5, maxZoom: 6, minPolarAngle: 0.12, maxPolarAngle: 1.5,
   autoRotate: settings.autoRotate, autoRotateSpeed: 0.35,
 });
@@ -1227,8 +1248,6 @@ function treeR(y) {
   v.fill(TX - 1, 0, TZ - 1, TX + 1, 5, TZ + 1, 0x2f5f3a);
   for (let s = 1; s <= 5; s++) for (const [dx, dz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]])
     v.set(TX + (dx > 0 ? s : -1 - s), 0, TZ + (dz > 0 ? s : -1 - s), 0x2f5f3a);
-  // a red bauble that fell on the floor (like in the photo)
-  v.fill(TX - 7, 0, TZ + 6, TX - 5, 2, TZ + 8, 0xc81e2e);
   treeMesh = addVox(v);
   // baubles get a touch of their own glow so they read in the dim room
   ballMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 1.5, 1.5),
@@ -1466,17 +1485,15 @@ const him = buildPerson({ skin: 0xf2cdb2, hairFn: himHair, wavy: true, len: 1, b
 him.g.position.set(32 + CDX, 9, 17);
 him.g.rotation.set(0.95, 0, 0);
 him.hg.rotation.set(-0.45, 0.3, 0);
-// her: long wavy brown hair with a caramel/honey balayage, centre part, light blue-grey eyes,
+// her: wavy brown hair just below the shoulders with caramel tips, centre part, light blue-grey eyes,
 // strong brows, black oversized zip hoodie with silver grommets
 const herHair = (x, y, z) => {
   const r = h3(x, y, z), streak = (((x * 5 + z * 3) % 3) + 3) % 3 === 0;
-  const frame = z <= -3;                       // strands framing the face are the lightest
+  if (y <= -3 || (y === -2 && streak)) return r < 0.4 ? 0x9a6d3e : (r < 0.75 ? 0xad7f48 : 0xbd9054);   // only the very tips are still dyed
   if (y >= 4) return streak ? 0x5e3e26 : (r < 0.35 ? 0x3e2616 : (r < 0.7 ? 0x48301d : 0x543824));
-  if (y >= 0) return (streak || frame) ? 0x9c7344 : (r < 0.4 ? 0x5f3f26 : (r < 0.75 ? 0x6e4a2d : 0x7f5733));
-  if (y >= -4) return (streak || frame) ? 0xd2ae70 : (r < 0.35 ? 0x9a6d3e : (r < 0.7 ? 0xad7f48 : 0xbd9054));
-  return (streak || frame) ? 0xe6cb92 : (r < 0.35 ? 0xc29257 : (r < 0.7 ? 0xd0a466 : 0xdcb677));
+  return streak ? 0x6e4a2d : (r < 0.35 ? 0x48301d : (r < 0.7 ? 0x543824 : 0x5f3f26));
 };
-const her = buildPerson({ skin: 0xf6d3bb, hairFn: herHair, wavy: true, clips: true, hoodie: true, necklace: true, sweater: 0x1f1f27,
+const her = buildPerson({ skin: 0xf6d3bb, hairFn: herHair, wavy: true, bottom: -3, frontLen: 3, clips: true, hoodie: true, necklace: true, sweater: 0x1f1f27,
   eye: 0x4a6478, lashes: true, brows: 0x4a2f22, mouth: 0xd9757c, reach: -1 });
 her.g.position.set(40 + CDX, 10, 11);
 her.g.rotation.set(1.15, 0, 0.39);
@@ -1540,6 +1557,383 @@ let blanketMesh;
   blanketMesh = addVox(v); blanketMesh.position.x = CDX;
 }
 
+/* ================= the kitchen (from the photo): opposite the window wall, x -128..-50 ================= */
+const KX = -128;                                                            // inner face of the counter wall
+const kWallMat = new THREE.MeshLambertMaterial({ vertexColors: true }), kSideMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+const wallK = new THREE.Group();                                            // counter wall + everything hanging on it: fades as one
+let wallBackK, wallSide;
+const hall = { wreath: null, swing: 9, shoes: [], hop: 9, fridge: null, open: false, ajar: 0, chair: null, wobble: 9 };   // furniture and things by the front door that answer a tap
+scene.add(wallK);
+{
+  const SEAM = 0xa9aaae, TILE = [0x8b8784, 0x86827f, 0x908c89];
+  const f = new Vox();
+  f.fill(-130, -1, -60, -50, 0, 41, (x, y, z) => {
+    if (x < -106 && z > -23) return ((x + 130) % 8 === 0 || (z + 42) % 8 === 0) ? 0x77736f : pick([0x9a9692, 0x95918d], x >> 3, 4, z >> 3);   // tiles by the counter
+    const id = plankId(x, z);
+    const c = PARQUET[Math.floor(h3(id, 7, 3) * PARQUET.length)];
+    return (plankId(x - 1, z) !== id || plankId(x, z - 1) !== id) ? shade(c, 0.82) : c;
+  });
+  addVox(f, { cast: false });
+  const base = new THREE.Mesh(new THREE.BoxGeometry(80, 10, 101), new THREE.MeshLambertMaterial({ color: 0x2a201b }));
+  base.position.set(-90, -6.02, -9.5); base.receiveShadow = true;
+  scene.add(base);
+
+  const back = new Vox();
+  back.fill(-130, 0, -60, -50, 56, -58, (x, y, z) => z === -60 ? wallOut(x, y) : wallIn(x, y));
+  wallBackK = addVox(back, { mat: wallBackMat });
+  const side = new Vox();
+  side.fill(-128, 0, 39, 48, 56, 41, (x, y, z) => z === 40 ? wallOut(x, y) : wallIn(x, y));
+  wallSide = addVox(side, { mat: kSideMat });
+
+  // counter wall, corner pillar, grey splashback, wall cupboards, and the front door by the fridge
+  const w = new Vox();
+  w.fill(-130, 0, -58, KX, 56, 41, (x, y, z) => x === -130 ? wallOut(z, y) : (y >= 18 && y < 29 && z >= -9) ? pick(TILE, y >> 2, 1, z >> 3) : wallIn(z, y));
+  w.fill(KX, 0, 33, KX + 8, 56, 39, (x, y, z) => (y >= 18 && y < 29) ? pick(TILE, y >> 2, x >> 2, z >> 2) : wallIn(z + x, y));
+  w.fill(KX, 29, -9, KX + 8, 46, 33, (x, y, z) => {
+    if (x < KX + 7) return white(x, y, z);
+    const split = y === 38 && ((z >= 7 && z < 17) || z < -1);
+    return (split || [28, 17, 7, -1].includes(z)) ? SEAM : white(x, y, z);
+  });
+  w.fill(KX, 28, 17, KX + 7, 29, 28, 0x6d6f75);                             // extractor under the cupboard
+  w.fill(KX, 0, -58, -103, 56, -23, (x, y, z) => {
+    if (x > KX && x < -104 && z > -58 && z < -24 && y < 55) return null;     // hollow
+    if (x === -104 && y < 44 && z >= -48 && z < -30) {
+      if (z === -48 || z === -31 || y >= 42) return 0x3c251b;
+      return (y % 13 === 0 || z === -44 || z === -35) ? 0x53311f : 0x6a4029;
+    }
+    return wallIn(z + x, y);
+  });
+  w.fill(-103, 20, -33, -102, 22, -31, 0xc9cbd0);                           // handle
+  // a wreath on the door, hanging from its top; tap the door: it swings
+  const wr = new Vox();
+  for (let a = 0; a < 26; a++) {
+    const t = a / 26 * Math.PI * 2, y = Math.round(-4 + Math.sin(t) * 3.6), z = Math.round(-0.5 + Math.cos(t) * 3.6);
+    wr.set(0, y, z, pick([0x1f5a32, 0x2e7a44, 0x24693a], y, a, z));
+    if (a % 6 === 0) wr.set(1, y, z, 0xe8283c);
+  }
+  wr.fill(1, -9, -2, 2, -7, 2, 0xd8343f);
+  hall.wreath = addVox(wr, { mat: kWallMat, parent: wallK }); hall.wreath.position.set(-103, 36, -39);
+  addVox(w, { mat: kWallMat, parent: wallK });
+
+  // counter: cupboard, oven, sink cupboard, drawers
+  const k = new Vox();
+  k.fill(KX, 0, -9, KX + 11, 2, 33, 0x4a4b50);
+  k.fill(KX, 2, -9, KX + 12, 17, 33, (x, y, z) => {
+    if (x < KX + 11) return white(x, y, z);
+    if (z >= 14 && z < 26) {                                                // oven with something baking inside
+      if (y === 14 && z > 14 && z < 25) return 0xc9cbd0;
+      if (y === 16 && (z === 17 || z === 22)) return 0xd8dade;
+      return (y > 4 && y < 12 && z > 15 && z < 24) ? (y < 8 && z > 17 && z < 22 ? 0xd98a3a : 0x5a2c14) : 0x17181b;
+    }
+    if (z === 26 || z === 2 || (z < 2 && (y === 12 || y === 7))) return SEAM;
+    return white(x, y, z);
+  });
+  k.fill(KX, 17, -9, KX + 13, 18, 33, (x, y, z) => h3(x, y, z) < 0.15 ? 0xd6d5d3 : 0xe9e8e6);
+  k.fill(KX + 2, 17, 14, KX + 11, 18, 26, 0x141518);                        // hob
+  k.fill(KX + 3, 17, 4, KX + 10, 18, 12, (x, y, z) => (x === KX + 3 || x === KX + 9 || z === 4 || z === 11) ? 0xb9bcc2 : 0x7c7f86);   // sink
+  k.fill(KX + 1, 18, 8, KX + 2, 23, 9, 0xc9cbd0); k.fill(KX + 2, 22, 8, KX + 5, 23, 9, 0xc9cbd0);
+  k.fill(KX + 1, 18, 29, KX + 3, 23, 31, (x, y) => y > 21 ? 0xe8d8a0 : 0xd9b93a);                                                     // oil
+  // drying rack, microwave with the kettle on top
+  k.fill(KX + 3, 18, -1, KX + 9, 19, 4, 0x3a3c42);
+  k.shape(KX + 4, 19, -1, KX + 5, 24, 4, (x, y, z) => Math.hypot(y - 21, z - 1) < 2.6, 0xffffff, { top: false });
+  k.fill(KX + 7, 19, 1, KX + 9, 21, 3, 0xf3ede3);
+  k.fill(KX + 1, 18, -9, KX + 9, 24, -1, (x, y, z) => (x === KX + 8 && y > 18 && y < 23 && z > -7 && z < -2) ? 0x1a1b1f : 0xe4e4e2);
+  k.shape(KX + 3, 24, -6, KX + 7, 28, -2, () => true, (x, y) => y === 27 ? 0x3a3c42 : 0xe6dcc4, { top: false });
+  // kitchen towels on the cupboard door
+  k.fill(KX + 12, 7, 8, KX + 13, 15, 11, (x, y) => y % 3 === 0 ? 0xc9b79a : 0xf0e8d8);
+  k.fill(KX + 12, 6, 4, KX + 13, 15, 7, (x, y, z) => (y % 3 === 0 || z === 5) ? 0x8f6f5f : 0xeae0d2);
+  // the black fridge with magnets
+  const black = (x, y, z) => pick([0x15161b, 0x17181d], x, y >> 2, z);
+  k.fill(KX, 0, -22, KX + 12, 38, -10, (x, y, z) => (y > 14 && (x === KX + 11 || (x > KX && y < 37 && z > -22 && z < -11))) ? null : (y === 14 && x === KX + 11) ? 0x05060a : black(x, y, z));
+  k.fill(KX + 12, 4, -12, KX + 13, 12, -11, 0xb9bcc2);
+  const inside = new Vox();                                                 // white and lit, with two glass shelves
+  inside.fill(KX + 1, 15, -21, KX + 10, 37, -11, (x, y, z) => (y === 23 || y === 32) ? 0xc4dce8 : (x === KX + 1 || z === -21 || z === -12 || y === 15 || y === 36) ? 0xf2f4f6 : null);
+  addVox(inside, { mat: new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x4a4a42 }) });
+  // a litre of ketchup: plastic squeeze bottle, white cap, a tomato on the label
+  const kb = new Vox();
+  for (let y = 0; y < 20; y++) {
+    const r = y < 15 ? (y > 5 && y < 9 ? 3.3 : 3.8) : y < 17 ? 2.8 : y < 19 ? 2.2 : 1.2;
+    for (let x = -4; x < 4; x++) for (let z = -4; z < 4; z++) {
+      if (Math.hypot(x + 0.5, z + 0.5) > r) continue;
+      const label = y > 8 && y < 14 && x > 0, dot = Math.hypot(y - 11, z + 0.5) < 1.7;
+      kb.set(x, y, z, y >= 15 ? 0xf6f4ee : label ? (dot ? (y === 12 ? 0x3f8f3a : 0xe0301e) : 0xfff3d8) : 0xc8201a);
+    }
+  }
+  const bottle = addVox(kb); bottle.scale.setScalar(0.38); bottle.position.set(KX + 8.6, 24, -13.7);
+  const d = new Vox(), X = KX + 12, Z = -22;                                // the door, hinged on the side of the front-door wall
+  d.fill(-1, 15, 0, 0, 38, 12, (x, y, z) => black(x + X, y, z + Z));
+  d.fill(0, 16, 10, 1, 30, 11, 0xb9bcc2);
+  [[34, -15, 0xf3ede3], [34, -17, 0x8fc4ff], [34, -19, 0xffd36a], [31, -15, 0xffffff], [31, -17, 0xff8fb0], [31, -20, 0x5cc85c]]
+    .forEach(([y, z, c]) => d.fill(0, y, z - Z, 1, y + 2, z - Z + 1, c));
+  hall.fridge = addVox(d); hall.fridge.position.set(X, 0, Z);
+  const lining = new THREE.Mesh(new THREE.BoxGeometry(0.15, 20, 10), new THREE.MeshLambertMaterial({ color: 0xf2f4f6 }));   // thin, so it doesn't hide the shelves
+  lining.position.set(-1.08, 26, 6); hall.fridge.add(lining);
+  // shoe rack to the left of the front door: half against the wall, half in front of the fridge, with room to stand in between
+  for (const y of [1, 6, 11]) {
+    k.fill(-102, y, -29, -97, y + 1, -13, 0x1c1d21);
+    for (let i = 0; i < 4; i++) {
+      const c = [0xf4f3ef, 0x3b4a78, 0xe2b8b0, 0x1f2024, 0xd8d0c0, 0xffffff][(i + y) % 6], z = -28 + i * 4;
+      const sh = new Vox();
+      for (const zz of [z, z + 2]) { sh.fill(-101, y + 1, zz, -97, y + 2, zz + 1, c); sh.fill(-101, y + 2, zz, -99, y + 3, zz + 1, c); }
+      const m = addVox(sh); m.userData = { delay: i * 0.07 + (11 - y) * 0.012, h: y === 11 ? 4.5 : 1.8 }; hall.shoes.push(m);
+    }
+  }
+  for (const x of [-102, -97]) for (const z of [-30, -13]) k.fill(x, 0, z, x + 1, 16, z + 1, 0x1c1d21);
+  // the white table: thick top on wide panel legs
+  k.fill(-98, 13, 9, -64, 15, 25, (x, y, z) => h3(x, y, z) < 0.1 ? 0xeceae6 : 0xf6f5f2);
+  for (const x of [-98, -66]) for (const z of [9, 20]) k.fill(x, 0, z, x + 2, 13, z + 5, white);
+  // white chairs on chrome runners; ours have cushions
+  const chair = (cx, z0, dir, cushion, v = k) => {
+    const zz = d => dir > 0 ? z0 + d : z0 - d - 1;                           // d grows from the front edge to the back
+    for (let x = cx - 4; x < cx + 5; x++) {
+      for (let d = 0; d < 9; d++) { v.set(x, 8, zz(d), white(x, 8, d)); if (cushion && d < 8) v.set(x, 9, zz(d), cushion(x)); }
+      for (let y = 9; y < 25; y++) v.set(x, y, zz(9), white(x, y, 1));
+    }
+    for (const x of [cx - 4, cx + 4]) { for (let y = 1; y < 8; y++) v.set(x, y, zz(0), 0xc9cbd0); for (let d = 0; d < 10; d++) k.set(x, 0, zz(d), 0xc9cbd0); }
+  };
+  chair(-87, 27, 1, x => (x & 1) ? 0xcfc2a6 : 0xe6dcc4);
+  chair(-76, 27, 1, () => 0x5b6a78);
+  const cv = new Vox(); chair(-93, 7, -1, null, cv);                        // the free one: runners stay put, the rest is its own mesh and springs on them
+  hall.chair = addVox(cv); hall.chair.geometry.translate(92.5, -1, -6.5); hall.chair.position.set(-92.5, 1, 6.5);   // turns where the legs meet the runners
+  addVox(k);
+  mugTops.push(new THREE.Vector3(KX + 6.5, 23.5, 20.5));                    // steam over the pot
+
+  // warm fairy lights along the wall cupboards
+  const l = new Vox();
+  for (let z = -9; z < 33; z += 3) l.set(KX + 8, 45 - ((z / 3) & 1), z, 0xffd27a);
+  addVox(l, { mat: GLOW, cast: false, receive: false, parent: wallK });
+
+  // flat woven rugs: under the table and by the door (1 px per voxel)
+  const mat = (W, D, x, z, col) => {
+    const c = document.createElement('canvas'); c.width = W; c.height = D;
+    const g = c.getContext('2d');
+    for (let i = 0; i < W; i++) for (let j = 0; j < D; j++) { g.fillStyle = col(i, j); g.fillRect(i, j, 1, 1); }
+    const tex = new THREE.CanvasTexture(c);
+    tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(W, 0.4, D), new THREE.MeshLambertMaterial({ map: tex }));
+    m.position.set(x, 0.2, z); m.receiveShadow = true; scene.add(m);
+  };
+  mat(48, 36, -80, 18, (i, j) => (j === 5 || (i > 12 && i < 34 && j > 9 && j < 25 && (i < 16 || i > 30 || j < 13 || j > 21))) ? '#7d7466' : ((i + j) & 1 ? '#aaa292' : '#a39b8b'));
+  mat(22, 34, -88, -33, (i, j) => (i % 7 === 0 || j % 7 === 0) ? '#cfc3ac' : '#8d7760');
+}
+
+/* ================= the two of us at the New Year table (shown instead of the couch pair while we are in the kitchen) ================= */
+const HIM = { skin: 0xf2cdb2, hairFn: himHair, wavy: true, len: 1, bottom: 2, frontLen: 0, ragged: true, curtain: true,
+  cream: true, sweater: 0xece5d6, eye: 0x557086, brows: 0x3a2618, mouth: 0xc98579 };
+const HER = { skin: 0xf6d3bb, hairFn: herHair, wavy: true, bottom: -3, frontLen: 3, clips: true, hoodie: true, necklace: true, sweater: 0x1f1f27,
+  eye: 0x4a6478, lashes: true, brows: 0x4a2f22, mouth: 0xd9757c };
+const himT = buildPerson(HIM), herT = buildPerson(HER);
+for (const [p, x, turn, jeans] of [[himT, -87, -0.12, 0x33415e], [herT, -76, -0.12, 0x24242c]]) {
+  p.g.position.set(x + 0.5, 10, 32); p.g.rotation.y = turn;
+  const v = new Vox();
+  for (const lx of [-3, 1]) { v.fill(lx, 0, -8, lx + 2, 2, -2, jeans); v.fill(lx, -8, -8, lx + 2, 0, -6, jeans); v.fill(lx, -10, -10, lx + 2, -8, -6, 0xf1ece2); }
+  p.sit = addVox(v, { parent: p.g });
+  p.legs = [-2, 2].map(lx => {                                                // standing legs, swinging from the hips
+    const l = new Vox(); l.fill(-1, -9, -1, 1, 0, 1, jeans); l.fill(-1, -10, -3, 1, -8, 1, 0xf1ece2);
+    const m = addVox(l, { parent: p.g }); m.position.x = lx; m.visible = false; return m;
+  });
+  p.g.visible = false;
+}
+people.push(herT, himT);
+
+/* ================= New Year table: olivier, cola zero, mandarins, chicken with rice, apple charlotte ================= */
+const TABLE_Y = 15;
+// table things live on a finer grid; (x, z) is the middle of the thing
+function onTable(x, z, s, build, y = TABLE_Y) {
+  const v = new Vox(); build(v);
+  const m = addVox(v); m.scale.setScalar(s); m.position.set(x, y, z);
+  return m;
+}
+const disc = (v, r0, r1, y, col) => {                                       // flat ring between two radii
+  const R = Math.ceil(r1);
+  for (let x = -R; x < R; x++) for (let z = -R; z < R; z++) {
+    const d = Math.hypot(x + 0.5, z + 0.5);
+    if (d <= r1 && d >= r0) v.set(x, y, z, typeof col === 'function' ? col(x, y, z) : col);
+  }
+};
+const OLIVIER = [0xf3e6b8, 0xf3e6b8, 0xefe0c8, 0xe98a3c, 0xe9a0a0, 0xfaf3dc, 0x86a24a, 0xf0c95a];   // potato, mayo, carrot, sausage, egg, pickle
+const dice = (x, y, z) => h3(x, y, z) < 0.09 ? 0x5fae3c : pick(OLIVIER, x >> 1, y >> 1, z >> 1);   // diced, with single peas
+const DIGITS = { 2: ['111', '001', '111', '100', '111'], 0: ['111', '101', '101', '101', '111'], 7: ['111', '001', '010', '010', '010'] };
+const olivier = { heaps: [], level: 4, t: 9, side: 0, portions: [], spoon: null };
+const BOWL = { x: -82, z: 14 }, PLATES = [{ x: -75.5, z: 21.5 }, { x: -86.5, z: 21.5 }];   // hers, his
+{
+  olivier.bowl = onTable(BOWL.x, BOWL.z, 1 / 3, v => {
+    disc(v, 0, 7, 0, 0xf4f3ef);
+    for (let y = 1; y < 8; y++) disc(v, 6 + y * 0.8 - 1.4, 7 + y * 0.8, y, y === 7 ? 0x3f6fb5 : (y === 4 ? 0xbcd0ea : 0xf4f3ef));
+  });
+  for (let l = 0; l <= 4; l++) olivier.heaps.push(onTable(BOWL.x, BOWL.z, 1 / 3, v => {
+    const R = 11, top = l * 1.5 + 0.6, H = (x, z) => { const d = Math.hypot(x + 0.5, z + 0.5) / R; return d > 1 ? -1 : 5 + top * Math.sqrt(1 - d * d); };
+    if (l === 0) { disc(v, 0, 8, 2, dice); return; }
+    for (let x = -R; x < R; x++) for (let z = -R; z < R; z++) for (let y = 3; y < H(x, z); y++) v.set(x, y, z, l === 4 && Math.abs(z) < 4 && x > -9 && x < 9 && y + 1 >= H(x, z) ? 0xfbf3da : dice(x, y, z));
+    // 2027 in carrot on the untouched salad, readable from the kitchen view (right on screen is -x)
+    if (l === 4) [...'2027'].forEach((d, n) => DIGITS[d].forEach((row, r) => [...row].forEach((on, c) => {
+      const x = 7 - n * 4 - c, z = 2 - r;
+      if (on === '1') v.set(x, Math.ceil(H(x, z)), z, 0xe8641e);
+    })));
+    if (l === 4) for (const [x, z] of [[-8, 4], [6, 6], [0, 6], [-4, -7], [5, -7]]) v.set(x, Math.ceil(H(x, z)), z, 0x3f8f3a);
+  }));
+  PLATES.forEach((p, i) => {
+    onTable(p.x, p.z, 0.25, v => { disc(v, 0, 9, 0, 0xfaf9f6); disc(v, 9, 13, 0, 0xffffff); disc(v, 12, 13, 1, 0xd9b54a); });
+    onTable(p.x - 4.2, p.z, 0.25, v => { v.fill(0, 0, -6, 1, 1, 6, 0xc9cbd0); v.fill(-1, 0, 3, 2, 1, 6, 0xc9cbd0); });   // fork
+    olivier.portions[i] = [1, 2].map(n => {
+      const m = onTable(p.x, p.z, 0.25, v => v.ellipsoid(0, 1, 0, 4 + n * 1.6, 2 + n * 1.4, 4 + n * 1.6, (x, y, z) => y < 1 ? null : dice(x, y, z)));
+      m.visible = false; return m;
+    });
+  });
+  olivier.spoon = onTable(0, 0, 1 / 3, v => {
+    v.ellipsoid(0, 0.5, 0, 2.6, 1.4, 3.4, 0xd8dade);
+    for (let i = 0; i < 10; i++) v.fill(-1, 1 + (i >> 1), 3 + i, 1, 2 + (i >> 1), 4 + i, 0xc9cbd0);
+  });
+  olivier.scoop = addVox((() => { const v = new Vox(); v.ellipsoid(0, 2, 0, 2.6, 2, 3, dice); return v; })(), { parent: olivier.spoon });
+  olivier.scoop.visible = false;
+}
+function showOlivier() {
+  olivier.heaps.forEach((h, i) => { h.visible = i === olivier.level; });
+  olivier.portions.forEach((ps, i) => { const n = Math.floor((4 - olivier.level + (i === 0 ? 1 : 0)) / 2); ps.forEach((m, j) => { m.visible = j === n - 1; }); });
+}
+showOlivier();
+
+// cola zero: black label, red cap; tap: the cap pops and it fizzes
+const COLA = { x: -94.5, z: 12 };
+const cola = { t: 9 };
+cola.bottle = onTable(COLA.x, COLA.z, 0.3, v => {
+  for (let y = 0; y < 26; y++) {
+    const r = y < 17 ? (y === 8 ? 4.2 : 4.8) : Math.max(1.8, 4.8 - (y - 16) * 0.6), label = y >= 9 && y < 17;
+    disc(v, 0, r, y, label ? (y === 9 || y === 16 ? 0xd8232f : 0x0e0e11) : y > 22 ? 0x6a4a40 : 0x2a130d);
+  }
+  DIGITS[0].forEach((row, r) => [...row].forEach((on, c) => { if (on === '1') { v.set(1 - c, 15 - r, -5, 0xffffff); v.set(4, 15 - r, 1 - c, 0xffffff); } }));   // a white 0 on two sides
+});
+cola.cap = onTable(COLA.x, COLA.z, 0.3, v => { disc(v, 0, 2.4, 0, 0xd8232f); disc(v, 0, 2.4, 1, 0xe8404a); }, TABLE_Y + 26 * 0.3);
+// two glasses of it; tap: cheers
+const glasses = [[-79.6, 21.5], [-82.5, 21.5]].map(([x, z]) => {
+  const m = onTable(x, z, 0.25, v => {
+    disc(v, 0, 4, 0, 0xcfe2f2);
+    for (let y = 1; y < 9; y++) { disc(v, 0, 3.2, y, 0x34170f); disc(v, 3.2, 4.2, y, (x2, y2, z2) => h3(x2, y2, z2) < 0.25 ? 0x6a4a44 : 0x4a261c); }
+    disc(v, 3.2, 4.4, 9, 0xdcecf8); disc(v, 3.2, 4.4, 10, 0xeaf5ff);
+    v.fill(-2, 9, -2, 0, 10, 0, 0xdff0ff); v.fill(0, 9, 0, 2, 10, 2, 0xcfe6fa);   // ice
+  });
+  m.userData.base = m.position.clone();
+  return m;
+});
+let cheersT = 9;
+
+// mandarins on a plate; tap: they hop, and one rolls away and comes back
+const mandarins = [];
+{
+  const cx = -71, cz = 13;
+  onTable(cx, cz, 1 / 3, v => { disc(v, 0, 10, 0, 0xf4f3ef); disc(v, 10, 11.5, 1, 0xc8323e); });
+  [[-1.7, 0.4, -1.4], [1.7, 0.4, -1.2], [0.1, 0.4, 1.7], [0, 2.7, -0.2]].forEach(([dx, dy, dz], i) => {
+    const m = onTable(cx + dx, cz + dz, 1 / 3, v => {
+      v.ellipsoid(0, 0, 0, 4.5, 4, 4.5, (x, y, z) => h3(x, y, z + i) < 0.16 ? 0xe8780f : 0xff9320);
+      v.set(-1, 4, 0, 0x3f8f3a); v.set(0, 4, 0, 0x2e7a44); v.set(1, 4, 0, 0x3f8f3a); v.set(-1, 4, -1, 0x5b3a20);
+    }, TABLE_Y + dy + 1.3);
+    m.userData = { base: m.position.clone(), t: 9, i };
+    mandarins.push(m);
+  });
+}
+// chicken baked under tomato and cheese, with rice, on an oval platter
+onTable(-93.8, 21, 0.25, v => {
+  const oval = (x, z, rx, rz) => Math.hypot((x + 0.5) / rx, (z + 0.5) / rz);
+  for (let x = -16; x < 16; x++) for (let z = -13; z < 13; z++) {
+    const d = oval(x, z, 16, 13);
+    if (d <= 1) v.set(x, 0, z, 0xfaf9f6);
+    if (d <= 1 && d > 0.9) v.set(x, 1, z, 0x3f6fb5);
+  }
+  v.ellipsoid(-6, 1, 5, 7.5, 5, 6, (x, y, z) => y < 1 ? null : h3(x, y, z) < 0.05 ? 0x5fae3c : h3(x, y, z) < 0.35 ? 0xe9e2d0 : 0xfffdf6);   // rice
+  for (const [cx, cz] of [[0, -6], [8, 3]]) {                                // fillet, a layer of tomato, melted cheese with a brown crust
+    const slab = (rx, rz, y0, y1, col) => { for (let x = -8; x < 8; x++) for (let z = -8; z < 8; z++) if (oval(x, z, rx, rz) <= 1) for (let y = y0; y < y1; y++) { const c = typeof col === 'function' ? col(x, y, z) : col; if (c != null) v.set(cx + x, y, cz + z, c); } };
+    slab(6.6, 5, 1, 4, (x, y) => y === 1 ? 0xb87838 : 0xeec58a);
+    slab(6.4, 4.8, 4, 5, 0xd8302a);
+    slab(5.2, 3.8, 5, 6, (x, y, z) => h3(x >> 1, 7, z >> 1) < 0.22 ? 0xd98a30 : 0xffd25a);
+    for (const [x, z] of [[-3, 0], [0, 1], [2, -2]]) v.set(cx + x, 6, cz + z, 0x3f8f3a);
+  }
+});
+mugTops.push(new THREE.Vector3(-93, TABLE_Y + 2, 21));                       // it is hot
+// apple charlotte in eight slices, the one on the side we look from already gone; tap: the next slice flies to one of us and gets eaten
+const CAKE = { x: -68.2, z: 21 };
+const cake = { eaten: 1, t: 9, slice: null, who: null };
+onTable(CAKE.x, CAKE.z, 0.3, v => { disc(v, 0, 12, 0, 0xf4f3ef); disc(v, 11, 12, 1, 0xc8323e); });
+cake.slices = Array.from({ length: 8 }, (_, n) => {
+  const m = onTable(CAKE.x, CAKE.z, 0.3, v => {
+    for (let y = 1; y < 8; y++) disc(v, 0, y === 7 ? 9.4 : 10.2, y, (x, y2, z) => {
+      const r = Math.hypot(x + 0.5, z + 0.5), a = Math.atan2(z + 0.5, x + 0.5);
+      if (Math.floor((a + Math.PI * 19 / 8) / (Math.PI / 4)) % 8 !== n) return null;
+      if (y === 7) return r > 8.4 ? 0xb8702e : r > 3.5 && r < 7.5 && Math.sin(a * 9) > 0 ? 0xffe9a6 : h3(x, 3, z) < 0.22 ? 0xfff8ea : 0xdc9a4a;   // apple slices, sugar
+      if (r > 9.2 || y === 1) return 0xc07a34;
+      return h3(x >> 1, y >> 1, z >> 1) < 0.3 ? 0xfff0b0 : 0xf0cd86;          // sponge with apple
+    });
+  });
+  const a = (n - 1) * Math.PI / 4, cx = Math.cos(a) * 6, cz = Math.sin(a) * 6;   // pivot in the middle of the slice
+  m.geometry.translate(-cx, -4, -cz); m.position.add(new THREE.Vector3(cx, 4, cz).multiplyScalar(0.3));
+  m.userData.base = m.position.clone(); m.visible = n >= cake.eaten;
+  return m;
+});
+// the red pot with white dots on the hob; tap: it rattles, the lid slides aside and the water boils
+const POT = { x: KX + 6, z: 20 };
+const pot = { t: 9 };
+pot.body = onTable(POT.x, POT.z, 1, v => {
+  v.shape(-2, 0, -2, 3, 4, 3, () => true, (x, y, z) => ((x + y * 2 + z + 40) % 4 === 0) ? 0xffffff : 0xc81e2e, { top: false });
+  v.fill(-1, 3, -1, 2, 4, 2, 0x9ccbe0);                                     // water
+  v.fill(-1, 2, -3, 2, 3, -2, 0x1c1d21); v.fill(-1, 2, 3, 2, 3, 4, 0x1c1d21);
+}, 18);
+pot.lid = onTable(POT.x, POT.z, 1, v => { v.fill(-2, 0, -2, 3, 1, 3, 0xd8343f); v.set(0, 1, 0, 0x1c1d21); }, 22);
+pot.bubbles = Array.from({ length: 9 }, () => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5, 0.7), new THREE.MeshLambertMaterial({ color: 0xe6f6ff }));
+  m.visible = false; m.userData = { t: Math.random() }; scene.add(m); return m;
+});
+
+// finger-sized invisible targets, since the food is small in the full kitchen view
+const foodHits = [['olivier', BOWL.x, BOWL.z, 9, 4, 8], ['cola', COLA.x, COLA.z, 6, 10, 6], ['cheers', -81, 21.5, 6, 6, 5], ['mandarins', -71, 13, 8, 4, 7], ['charlotte', CAKE.x, CAKE.z, 8, 4, 8], ['pot', POT.x + 0.5, POT.z + 0.5, 9, 11, 10]].map(([name, x, z, w, h, d]) => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+  m.position.set(x, TABLE_Y + h / 2, z); m.userData.food = name; scene.add(m);
+  return m;
+});
+
+const hitBox = (name, x0, y0, z0, x1, y1, z1, parent = scene) => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+  m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); m.userData.food = name; parent.add(m); foodHits.push(m);
+};
+hitBox('chair', -5, -1, -10, 5, 24, 1, hall.chair);
+hitBox('shoes', -102, 0, -30, -96, 17, -12);
+hitBox('door', -103, 0, -48, -101, 44, -30, wallK);                         // goes away together with its wall
+hitBox('fridge', KX + 12, 0, -22, KX + 13, 38, -10);
+hitBox('fridge', -2, 15, 0, 1, 38, 12, hall.fridge);                        // the open door counts too
+
+/* ================= the present (tap: the New Year scene) ================= */
+const GX = -4, GZ = -13;                                                     // on the open floor, so it is in the very first view on a phone
+const giftG = new THREE.Group(), lid = new THREE.Group();
+giftG.position.set(GX, 0, GZ); lid.position.y = 7;
+giftG.add(lid); scene.add(giftG);
+{
+  const RED = [0xc8232f, 0xbf1f2b, 0xd02a36], GOLD = 0xffcf5a;
+  const b = new Vox();
+  b.fill(-4, 0, -4, 4, 7, 4, (x, y, z) => {
+    if (y > 0 && x > -4 && x < 3 && z > -4 && z < 3) return y === 1 ? 0xffe9a8 : null;
+    return (x === -1 || x === 0 || z === -1 || z === 0) ? GOLD : pick(RED, x, y, z);
+  });
+  addVox(b, { parent: giftG });
+  const l = new Vox();
+  l.fill(-5, 0, -5, 5, 2, 5, (x, y, z) => (x === -1 || x === 0 || z === -1 || z === 0) ? GOLD : pick(RED, x, y + 9, z));
+  for (const s of [-1, 1]) for (const [x, y] of [[1, 2], [2, 3], [3, 4], [4, 4], [5, 3], [4, 2], [3, 2]]) l.fill(s > 0 ? x - 1 : -x, y, -1, s > 0 ? x : 1 - x, y + 1, 1, y === 4 ? 0xffe08a : GOLD);
+  l.fill(-1, 2, -1, 1, 4, 1, 0xf2b83a);
+  addVox(l, { parent: lid });
+  const t = new Vox(); t.fill(-4, 3, -5, -1, 6, -4, (x, y) => y === 4 && x > -4 ? 0xb08a6a : 0xfaf3e2);          // paper tag
+  addVox(t, { parent: giftG });
+}
+// the bow that ends up on her
+const bow = new THREE.Group();
+{
+  const v = new Vox(), P = 0xff4f7d, PL = 0xff86a6;
+  for (const s of [-1, 1]) for (let x = 1; x < 6; x++) for (let y = -x + 1; y < x; y++) if (Math.abs(y) < 4) v.fill(s > 0 ? x : -x - 1, y, -1, s > 0 ? x + 1 : -x, y + 1, 1, (Math.abs(y) === Math.min(3, x - 1) || x === 5) ? PL : P);
+  v.fill(-1, -1, -2, 1, 1, 1, 0xd8345f);
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) v.fill(s * (i + 1) - (s < 0 ? 1 : 0), -3 - i, -1, s * (i + 1) + (s < 0 ? 0 : 1), -1 - i, 0, P);
+  addVox(v, { parent: bow }).scale.setScalar(0.8);
+  bow.position.set(-0.5, 11.5, -2); herT.hg.add(bow);
+  bow.visible = false;
+}
+const firefly = onTable(GX, GZ, 0.4, v => v.sphere(0, 0, 0, 2.4, (x, y, z) => Math.hypot(x + 0.5, y + 0.5, z + 0.5) < 1.6 ? 0xffffff : 0xffe08a), 4);
+firefly.material = GLOW; firefly.castShadow = firefly.receiveShadow = firefly.visible = false;
+
 /* ================= glowing bits ================= */
 addVox(glowParts, { mat: GLOW, cast: false, receive: false });
 
@@ -1561,7 +1955,11 @@ const fill = new THREE.PointLight(0xffd9a8, 0.55, 130, 0);
 fill.position.set(-15, 50, 15);
 const globeLight = new THREE.PointLight(0x9ec9ff, 1.5, 20, 0);
 globeLight.position.set(-28.5, 17, -33);
-scene.add(treeLight, tvLight, fill, globeLight);
+const kitchenLight = new THREE.PointLight(0xffd6a0, 2, 78, 0);            // lamp over the New Year table
+kitchenLight.position.set(-80, 36, -2);                                    // a little in front of us, so it reaches our faces
+const magicLight = new THREE.PointLight(0xffc860, 0.9, 38, 0);             // the present's glow; later it flies to her
+magicLight.position.set(GX, 9, GZ);
+scene.add(treeLight, tvLight, fill, globeLight, kitchenLight, magicLight);
 
 /* ================= particles ================= */
 const SNOW_N = 500, SX0 = 51, SXW = 20;
@@ -1751,6 +2149,8 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && setPanel.classList.
 syncUI();
 
 // ---- tappable things (gamification) ----
+const clock = new THREE.Clock();
+const tmpC = new THREE.Color(), tmpV = new THREE.Vector3();
 // The tree: tap to switch its lights off / on (on by default). A real tap, not a drag.
 const tree = { on: true, level: 1 };
 const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -1839,6 +2239,349 @@ function updateKiss(t) {
   }
   return { k, hug };
 }
+/* ================= flying between the room and the kitchen ================= */
+const buzz = kind => { try { window.Telegram?.WebApp?.HapticFeedback?.impactOccurred(kind); } catch (e) {} };
+const VIEWS = {
+  room: { t: [2, 17, 2], az: -2.2, polar: 0.95, zoom: 1 },
+  kitchen: { t: [-92, 17, 0], az: 1.96, polar: 0.98, zoom: 0.76 },
+  gift: { t: [GX, 9, GZ], az: -2.0, polar: 1.0, zoom: 2.6 },
+  her: { t: [-78.5, 22, 30], az: 2.72, polar: 1.18, zoom: 2.7 },
+};
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let place = 'room', flight = null;
+const SEAT = { him: { p: himT.g.position.clone(), q: himT.g.quaternion.clone(), seat: true }, her: { p: herT.g.position.clone(), q: herT.g.quaternion.clone(), seat: true } };
+const BED = { him: { p: rest.him.g, q: him.g.quaternion.clone() }, her: { p: rest.her.g, q: her.g.quaternion.clone() } };
+const stand = (p, pose, sitting) => { p.g.position.copy(pose.p); p.g.quaternion.copy(pose.q); p.sit.visible = sitting; for (const l of p.legs) { l.visible = !sitting; l.rotation.x = 0; } };
+function setPlace(p) {                                                      // where the two of us are: on the couch or at the table
+  place = p; stroll = null;
+  for (const o of [her.g, him.g]) o.visible = p === 'room';
+  for (const o of [herT.g, himT.g]) o.visible = p === 'kitchen';
+  stand(himT, SEAT.him, true); stand(herT, SEAT.her, true);
+  $('go').querySelector('span').textContent = p === 'room' ? 'на кухню' : 'в комнату';
+  $('go').className = p;
+}
+
+/* ================= the walk: up from the couch, between the table and the present, onto the chairs (and back) ================= */
+let stroll = null;
+const WAY = new THREE.CatmullRomCurve3([[29, -8], [16, -4.5], [-22, -4.5], [-50, 8], [-60, 30]].map(([x, z]) => new THREE.Vector3(x, 10, z)), false, 'centripetal');
+const WAY_T = WAY.getLength() / 28, UP = new THREE.Vector3(0, 1, 0);
+function onWay(u, back) {
+  const d = WAY.getTangentAt(u).multiplyScalar(back ? -1 : 1);
+  return { p: WAY.getPointAt(u), q: new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(-d.x, -d.z)) };
+}
+function walkTo(p) {                                                        // returns how long it takes
+  if (calm) { setPlace(p); return 0; }
+  const back = p === 'room', a = onWay(0, back), b = onWay(1, back), hop = (from, to, dur, h) => ({ from, to, dur, h }), way = { back, dur: WAY_T };
+  // he leads the way there, she leads the way back; his chair is behind hers, so he hops over it
+  stroll = { e: 0, to: p, dur: 0, who: back
+    ? [[herT, 0, [hop(SEAT.her, b, 0.5, 6), way, hop(a, BED.her, 0.7, 6)]], [himT, 0.45, [hop(SEAT.him, SEAT.her, 0.4, 5), hop(SEAT.her, b, 0.5, 6), way, hop(a, BED.him, 0.7, 6)]]]
+    : [[himT, 0, [hop(BED.him, a, 0.7, 5), way, hop(b, SEAT.her, 0.5, 6), hop(SEAT.her, SEAT.him, 0.4, 5)]], [herT, 0.5, [hop(BED.her, a, 0.7, 5), way, hop(b, SEAT.her, 0.5, 6)]]] };
+  for (const [, delay, steps] of stroll.who) stroll.dur = Math.max(stroll.dur, delay + steps.reduce((n, st) => n + st.dur, 0));
+  her.g.visible = him.g.visible = false; herT.g.visible = himT.g.visible = true;
+  updateStroll(0);
+  return stroll.dur;
+}
+function updateStroll(dt) {
+  // the blanket sinks into the couch when we leave
+  const by = place === 'room' && !stroll ? 0 : -5;
+  blanketMesh.position.y += (by - blanketMesh.position.y) * Math.min(1, dt * 8); blanketMesh.visible = blanketMesh.position.y > -4.5;
+  if (!stroll) return;
+  stroll.e += dt;
+  show.look = Math.max(0, show.look - dt * 3);                              // eyes on the road
+  for (const [p, delay, steps] of stroll.who) {
+    let t = Math.max(0, stroll.e - delay), n = 0;
+    while (n < steps.length - 1 && t >= steps[n].dur) t -= steps[n++].dur;
+    const st = steps[n], u = Math.min(1, t / st.dur);
+    if (st.from) {
+      const k = ease(u);
+      stand(p, st.from, st.to.seat ? st.from.seat || k > 0.6 : !!st.from.seat && k < 0.4);
+      p.g.position.lerp(st.to.p, k); p.g.position.y += Math.sin(u * Math.PI) * st.h; p.g.quaternion.slerp(st.to.q, k);
+      p.legs.forEach((l, i) => { l.rotation.x = Math.sin(u * Math.PI) * (i ? 0.6 : -0.4); });
+    } else {
+      stand(p, onWay(st.back ? 1 - u : u, st.back), false);
+      const w = Math.sin(t * 11);
+      p.legs.forEach((l, i) => { l.rotation.x = w * (i ? 0.6 : -0.6); }); p.g.position.y += Math.abs(Math.cos(t * 11)) * 0.7; p.g.rotateZ(w * 0.04);
+    }
+  }
+  if (stroll.e >= stroll.dur) setPlace(stroll.to);
+}
+
+function flyTo(name, dur, dip = 0, follow = false) {
+  const v = VIEWS[name], s = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+  const d = v.az - s.theta;
+  flight = { v, dur: calm ? 0.01 : dur, dip, follow, e: 0, s, from: controls.target.clone(), to: new THREE.Vector3(...v.t), zoom: camera.zoom,
+    daz: Math.atan2(Math.sin(d), Math.cos(d)) };
+  controls.enabled = false; controls.autoRotate = false; clearTimeout(idleTimer);
+}
+function updateFlight(dt) {
+  if (!flight) return;
+  const f = flight;
+  f.e += dt;
+  const u = Math.min(1, f.e / f.dur), k = ease(u);
+  if (f.follow && stroll) {                                                 // keep the walking pair in the middle of the screen
+    tmpV.copy(himT.g.position).add(herT.g.position).multiplyScalar(0.5).setY(17);
+    controls.target.lerpVectors(f.from, tmpV, smooth(0, 0.25, u)).lerp(f.to, smooth(0.7, 1, u));
+  } else controls.target.lerpVectors(f.from, f.to, k);
+  camera.position.setFromSphericalCoords(f.s.radius, f.s.phi + (f.v.polar - f.s.phi) * k, f.s.theta + f.daz * k).add(controls.target);
+  camera.zoom = (f.zoom + (f.v.zoom - f.zoom) * k) * (1 - f.dip * Math.sin(u * Math.PI));
+  camera.updateProjectionMatrix();
+  if (u === 1) { flight = null; controls.enabled = !show.on; }
+}
+$('go').addEventListener('click', () => {
+  if (flight || show.on) return;
+  const to = place === 'room' ? 'kitchen' : 'room';
+  flyTo(to, walkTo(to), 0.15, true); buzz('light');
+});
+
+function keepInside() {                                                     // the camera never leaves the flat
+  const T = controls.target, x = Math.min(44, Math.max(-122, T.x)), z = Math.min(36, Math.max(-52, T.z));
+  camera.position.x += x - T.x; camera.position.z += z - T.z; T.x = x; T.z = z;
+}
+
+/* ================= sparks: one pool of tiny cubes for the lid, the trail, the confetti and the fizz ================= */
+const SPARK_N = 260, sparks = [];
+const sparkMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.45, 0.45, 0.45), new THREE.MeshBasicMaterial(), SPARK_N);
+sparkMesh.frustumCulled = false; sparkMesh.raycast = () => {};              // never in the way of a tap
+scene.add(sparkMesh);
+for (let i = 0; i < SPARK_N; i++) { sparks.push({ p: new THREE.Vector3(), v: new THREE.Vector3(), life: 0, max: 1, g: 0, s: 1 }); sparkMesh.setColorAt(i, new THREE.Color(1, 1, 1)); }
+let sparkI = 0;
+const GOLDS = [0xffe08a, 0xffc94a, 0xfff6d0], PARTY = [0xff4f7d, 0xffd36a, 0x5ee07a, 0x5bb8ff, 0xffffff, 0xff9320];
+const rnd = r => (Math.random() - 0.5) * 2 * r;
+function spark(x, y, z, vx, vy, vz, col, { life = 1.4, g = 12, s = 1 } = {}) {
+  const i = sparkI++ % SPARK_N, q = sparks[i];
+  q.p.set(x, y, z); q.v.set(vx, vy, vz); Object.assign(q, { life, max: life, g, s });
+  sparkMesh.setColorAt(i, tmpC.setHex(col[Math.floor(Math.random() * col.length)])); sparkMesh.instanceColor.needsUpdate = true;
+}
+const sparkM = new THREE.Matrix4();
+function updateSparks(dt) {
+  sparks.forEach((q, i) => {
+    if (q.life > 0) { q.life -= dt; q.v.y -= q.g * dt; q.v.multiplyScalar(1 - 0.8 * dt); q.p.addScaledVector(q.v, dt); }
+    const s = q.life > 0 ? q.s * Math.min(1, 2.5 * q.life / q.max) : 0;
+    sparkMesh.setMatrixAt(i, sparkM.makeScale(s, s, s).setPosition(q.p));
+  });
+  sparkMesh.instanceMatrix.needsUpdate = true;
+}
+
+/* ================= the New Year table comes alive ================= */
+function tapFood(o) {
+  const food = foodHits.includes(o) ? o.userData.food : null;
+  if (!food) return false;
+  if (food === 'olivier' && olivier.t >= 1.5) {
+    olivier.t = 0; olivier.side = olivier.level % 2;                         // 4 → her plate first, then his, and so on
+    olivier.refill = olivier.level === 0;
+    if (olivier.refill) { olivier.level = 4; olivier.t = 9; showOlivier(); for (let i = 0; i < 24; i++) spark(BOWL.x + rnd(3), 18, BOWL.z + rnd(3), rnd(5), 6 + Math.random() * 6, rnd(5), PARTY); }
+  } else if (food === 'cola' && cola.t > 2.6) cola.t = 0;
+  else if (food === 'cheers' && cheersT > 1.2) cheersT = 0;
+  else if (food === 'mandarins') { for (const m of mandarins) if (m.userData.t > 1.8) m.userData.t = -m.userData.i * 0.06; }
+  else if (food === 'charlotte' && cake.t > 2.2) {
+    cake.t = 0;
+    for (let i = 0; i < 16; i++) spark(CAKE.x + rnd(2.6), 21 + Math.random() * 3, CAKE.z + rnd(2.6), 0, -2, 0, [0xffffff, 0xfff4e0], { life: 1, g: 5, s: 0.5 });   // powdered sugar
+    if (cake.eaten === 8) { cake.eaten = 0; chime([1047, 1319, 1568], 0.08); }  // nothing left: a fresh one
+    else if (place === 'kitchen' && !stroll) { cake.who = cake.eaten % 2 ? herT : himT; cake.slice = cake.slices[cake.eaten++]; }
+  }
+  else if (food === 'pot' && pot.t > 3.6) pot.t = 0;
+  else if (food === 'shoes' && hall.hop > 0.9) hall.hop = 0;
+  else if (food === 'door' && hall.swing > 0.6) { hall.swing = 0; chime([1568, 2093, 1760], 0.09, 0.03); }
+  else if (food === 'chair' && hall.wobble > 0.5) hall.wobble = 0;
+  else if (food === 'fridge') hall.open = !hall.open;
+  buzz('light');
+  return true;
+}
+const mouth = new THREE.Vector3(), spoonRest = new THREE.Vector3(BOWL.x - 2, 17.6, BOWL.z + 1.6), spoonTo = new THREE.Vector3();
+function updateTable(dt, t) {
+  // olivier: the spoon lifts a scoop, carries it to a plate and comes back
+  const was = olivier.t; olivier.t += dt;
+  const a = olivier.t, sp = olivier.spoon, pl = PLATES[olivier.side];
+  spoonTo.set(pl.x, 17.4, pl.z);
+  const go = a < 0.35 ? 0 : a < 0.8 ? ease((a - 0.35) / 0.45) : a < 1.0 ? 1 : a < 1.5 ? 1 - ease((a - 1) / 0.5) : 0;
+  sp.position.lerpVectors(spoonRest, spoonTo, go);
+  sp.position.y += Math.sin(go * Math.PI) * 4 - (a < 0.35 ? Math.sin(a / 0.35 * Math.PI) * 0.8 : 0);
+  if (was < 0.35 && a >= 0.35 && a < 1.5) { olivier.level--; showOlivier(); hidePortion(true); }
+  olivier.scoop.visible = a >= 0.35 && a < 0.9;
+  if (was < 0.9 && a >= 0.9 && a < 1.5) hidePortion(false);
+  // cola: shake, pop, fizz
+  cola.t += dt;
+  const c = cola.t, cy = TABLE_Y + 26 * 0.3;
+  cola.bottle.rotation.z = c < 0.5 ? Math.sin(c * 50) * 0.05 : 0;
+  if (c < 0.5) cola.cap.position.set(COLA.x, cy, COLA.z);
+  else if (c < 2.4) {
+    const u = (c - 0.5) / 1.9;
+    cola.cap.position.set(COLA.x - Math.sin(u * Math.PI) * 3, cy + 4 * 11 * u * (1 - u), COLA.z); cola.cap.rotation.x = u * Math.PI * 6;
+    if (c < 1.7) for (let i = 0; i < 2; i++) spark(COLA.x, cy, COLA.z, rnd(3.5), 9 + Math.random() * 8, rnd(3.5), [0xf3e6d0, 0xc99a72, 0x8a5236], { life: 0.9, g: 26 });
+  } else { cola.cap.position.set(COLA.x, cy, COLA.z); cola.cap.rotation.x = 0; }
+  // cheers
+  const cw = cheersT; cheersT += dt;
+  const ch = cheersT < 1.1 ? Math.sin(cheersT / 1.1 * Math.PI) : 0;
+  glasses.forEach((g, i) => { const b = g.userData.base, s = i ? 1 : -1; g.position.set(b.x + s * 0.42 * ch, b.y + 3.2 * ch, b.z); g.rotation.z = -s * 0.2 * ch; });
+  if (cw < 0.55 && cheersT >= 0.55 && cheersT < 1.1) { for (let i = 0; i < 14; i++) spark(-81, 21, 21.5, rnd(6), 3 + Math.random() * 6, rnd(4), GOLDS, { life: 0.8 }); chime([1568, 2093], 0.05); }
+  // charlotte: the slice rises, flies to a mouth and goes in three bites; a fresh or untouched cake just bounces
+  const wasC = cake.t; cake.t += dt;
+  const ck = cake.t, hopC = ck < 0.5 ? Math.sin(ck / 0.5 * Math.PI) : 0;
+  cake.slices.forEach((m, i) => {
+    if (m === cake.slice) return;
+    m.visible = i >= cake.eaten; m.position.copy(m.userData.base); m.rotation.y = 0; m.scale.setScalar(0.3);
+    if (!cake.slice) m.position.y += hopC * 1.2;
+  });
+  if (cake.slice) {
+    const m = cake.slice, up = ease(Math.min(1, ck / 0.35)), k = ease(Math.min(1, Math.max(0, (ck - 0.35) / 0.65)));
+    cake.who.hg.localToWorld(mouth.set(0, 1.2, -6.2));
+    m.position.copy(m.userData.base); m.position.y += 2.6 * up;
+    m.position.lerp(mouth, k); m.position.y += Math.sin(k * Math.PI) * 2.5; m.rotation.y = k * Math.PI * 2;
+    const bites = Math.min(3, Math.max(0, Math.floor((ck - 0.85) / 0.3)));    // at 1.15, 1.45 and 1.75 s
+    m.scale.setScalar(0.3 * [1, 0.78, 0.5, 0.01][bites]);
+    if (bites > Math.floor((wasC - 0.85) / 0.3)) { buzz('light'); for (let i = 0; i < 7; i++) spark(mouth.x, mouth.y, mouth.z, rnd(3), 1 + Math.random() * 3, rnd(3), [0xf0cd86, 0xc07a34, 0xfff0b0], { life: 0.7, g: 16, s: 0.6 }); }
+    if (bites === 3) {
+      const h = hearts.find(q => q.userData.age > 3);
+      if (h) spawnHeart(h, mouth.x, mouth.y + 8, mouth.z, 0.3);
+      cake.slice = null;
+    }
+  }
+  // pot: rattles, the lid slides aside, the water bubbles and steams, the lid drops on again
+  const wasP = pot.t; pot.t += dt;
+  const pt = pot.t, boil = pt < 0.8 ? pt / 0.8 : pt < 3 ? 0.4 : 0, off = pt < 0.8 ? 0 : pt < 1.15 ? ease((pt - 0.8) / 0.35) : pt < 3 ? 1 : pt < 3.3 ? 1 - ((pt - 3) / 0.3) ** 2 : 0;
+  pot.body.rotation.z = Math.sin(pt * 42) * 0.04 * boil; pot.body.position.y = 18 + Math.abs(Math.sin(pt * 30)) * 0.2 * boil;
+  pot.lid.position.set(POT.x, 22 + 3.5 * off + (pt < 0.8 ? Math.abs(Math.sin(pt * 34)) * boil : 0), POT.z + 5.5 * off);   // to the side, so the pot stays in view
+  pot.lid.rotation.x = 1.1 * off + (pt < 0.8 ? Math.sin(pt * 38) * 0.12 * boil : 0);
+  for (const b of pot.bubbles) {                                            // they swell on the surface and pop, never leaving the pot
+    const u = b.userData; u.t += dt * 3.2;
+    if (u.t >= 1) { u.t = 0; b.position.set(POT.x + 0.5 + rnd(1.1), 0, POT.z + 0.5 + rnd(1.1)); }
+    b.visible = off > 0.5; b.position.y = 22 + u.t * 0.4; b.scale.setScalar(0.3 + 0.7 * Math.sin(u.t * Math.PI));
+  }
+  if (pt < 3 && Math.random() < dt * 30) spark(POT.x + 0.5 + rnd(1.2), 22.5, POT.z + 0.5 + rnd(1.2), rnd(0.6), 4 + Math.random() * 2, rnd(0.6), [0xffffff, 0xe8ecf2], { life: 1, g: -1, s: 0.45 });   // steam
+  if (wasP < 3.3 && pt >= 3.3 && pt < 5) { buzz('light'); chime([1047], 0); }
+  // by the front door: shoes hop on their shelves, the wreath swings, the fridge door opens and closes
+  hall.hop += dt; hall.swing += dt; hall.wobble += dt;
+  const wt = hall.wobble;                                                   // the chair springs back and forth, dying down
+  hall.chair.rotation.x = wt < 4 ? -0.2 * Math.exp(-wt * 0.8) * (1 - wt / 4) * Math.sin(wt * 8.5) : 0;
+  for (const m of hall.shoes) { const u = (hall.hop - m.userData.delay) / 0.42; m.position.y = u > 0 && u < 1 ? 4 * m.userData.h * u * (1 - u) : 0; }
+  hall.wreath.rotation.x = hall.swing < 4 ? 0.55 * Math.exp(-hall.swing * 1.3) * Math.sin(hall.swing * 7) : 0;
+  hall.ajar += ((hall.open ? 1 : 0) - hall.ajar) * Math.min(1, dt * 5);
+  hall.fridge.rotation.y = hall.ajar * 1.55;
+  // mandarins: three hop, the front one rolls along the table and back
+  for (const m of mandarins) {
+    const u = m.userData; u.t += dt;
+    m.position.copy(u.base); m.rotation.set(0, 0, 0);
+    if (u.t <= 0) continue;
+    if (u.i === 0 && u.t < 1.8) { const k = Math.sin(u.t / 1.8 * Math.PI); m.position.x -= 4.4 * k; m.position.z -= 1.2 * k; m.rotation.z = 4.4 * k / 1.4; }
+    else if (u.i && u.t < 0.6) { const k = u.t / 0.6; m.position.y += 4 * 2.6 * k * (1 - k); m.rotation.x = k * Math.PI * 2; }
+  }
+}
+// while the spoon is on its way, the plate still shows the previous portion
+let portionHold = null;
+function hidePortion(hold) {
+  const ps = olivier.portions[olivier.side];
+  if (hold) { portionHold = ps.map(m => m.visible); const n = portionHold.indexOf(true); ps.forEach((m, j) => { m.visible = j === n - 1; }); } else ps.forEach((m, j) => { m.visible = portionHold[j]; });
+}
+
+/* ================= little chimes (made on the fly, nothing to download) ================= */
+let ac = null;
+function chime(notes, gap = 0.12, vol = 0.05) {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
+    notes.forEach((f, i) => {
+      const o = ac.createOscillator(), g = ac.createGain(), at = ac.currentTime + i * gap;
+      o.type = 'triangle'; o.frequency.value = f;
+      g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, at + 1.1);
+      o.connect(g).connect(ac.destination); o.start(at); o.stop(at + 1.2);
+    });
+  } catch (e) {}
+}
+
+/* ================= the New Year scene: the best present is her ================= */
+const TEXT = {                                                              // all the words of the scene, easy to change
+  tag: 'Кому: Тёме',
+  empty: 'Самый лучший подарок\nсюда не поместился…',
+  you: 'Потому что это ты 😘',
+  letter: 'Спасибо, что ты у меня есть\nС Новым годом, зайка ♥',
+  button: 'поцеловать',
+};
+const show = { on: false, e: 0, i: 0, lid: -1, fly: -1, bow: -1, look: 0, kiss: 9 };
+const say = (text, cls = '') => { const c = $('cap'); if (text) { c.querySelector('p').textContent = text; c.className = 'on ' + cls; } else c.className = ''; };
+const HEAD = new THREE.Vector3(-76, 34, 31);
+herT.g.updateMatrixWorld(true); himT.g.updateMatrixWorld(true);
+const herCheek = worldOf(herT, new THREE.Vector3(-3.6, 2.6, -3.4));
+const LOOK = headPose(himT, herCheek, 0.55, 0), PECK = headPose(himT, herCheek, 0.8, 0.95), LEAN = headPose(herT, worldOf(himT, LIPS), 0.18, 0);
+const STEPS = [
+  [0, () => { if (place === 'room') walkTo('kitchen'); flyTo('gift', 1.6); buzz('light'); chime([784, 988], 0.14); }],
+  [1.4, () => say(TEXT.tag)],
+  [4.4, () => say('')],
+  [5.4, () => { show.lid = 0; buzz('medium'); chime([784, 988, 1175, 1568, 1976]); for (let i = 0; i < 70; i++) spark(GX + rnd(3), 7, GZ + rnd(3), rnd(9), 12 + Math.random() * 16, rnd(9), GOLDS, { life: 1.8 }); }],
+  [6.6, () => say(TEXT.empty)],
+  [10.4, () => { say(''); show.fly = 0; chime([1319, 1568], 0.1); }],
+  [11.8, () => flyTo('her', 5.5, 0.55)],
+  [17.6, () => {
+    show.bow = 0; buzz('heavy'); chime([1047, 1319, 1568, 2093, 2637], 0.1, 0.06);
+    for (let i = 0; i < 110; i++) spark(HEAD.x + rnd(9), HEAD.y + rnd(3), HEAD.z - 3 + rnd(4), rnd(8), 4 + Math.random() * 11, rnd(5), PARTY, { life: 3.6, g: 5 });
+  }],
+  [18.6, () => say(TEXT.you, 'big')],
+  [22.6, () => say(TEXT.letter, 'ask')],
+];
+function startShow() {
+  if (show.on || flight) return;
+  Object.assign(show, { on: true, e: 0, i: 0, lid: -1, fly: -1, bow: -1, look: 0, kiss: 9 });
+  $('nav').hidden = true; bow.visible = false;
+}
+function endShow() {                                                        // she presses the button: a kiss, then the kitchen is hers to explore
+  say(''); show.kiss = 0; buzz('medium');
+}
+$('cap').querySelector('button').textContent = TEXT.button;
+$('cap').querySelector('button').addEventListener('click', endShow);
+const isTablePair = o => { for (let p = o; p; p = p.parent) if (p === herT.g || p === himT.g) return true; return false; };
+const isGift = o => { for (let p = o; p; p = p.parent) if (p === giftG) return true; return false; };
+function updateShow(dt, t) {
+  if (show.on) {
+    show.e += dt;
+    while (show.i < STEPS.length && show.e >= STEPS[show.i][0]) STEPS[show.i++][1]();
+  }
+  // the present: a little hop now and then, a nervous shake before it opens, then the lid flies off
+  const idle = !show.on && show.lid < 0 ? Math.max(0, Math.sin(t * 1.7) - 0.8) * 5 : 0, shake = show.on && show.e > 4.4 && show.e < 5.4;
+  giftG.position.y = idle * Math.abs(Math.sin(t * 9)) * 0.7;
+  giftG.rotation.z = shake ? Math.sin(show.e * 45) * 0.06 : idle * Math.sin(t * 18) * 0.03;
+  if (show.lid >= 0) {
+    show.lid += dt;
+    const u = Math.min(1, show.lid / 1.1);
+    lid.position.set(-11 * u, 7 * (1 - u) + 4 * 13 * u * (1 - u), -3 * u); lid.rotation.z = u * Math.PI * 2;
+    lid.rotation.y = u * 0.5;
+  } else { lid.position.set(0, 7, 0); lid.rotation.set(0, 0, 0); }
+  // the light: glows in the box, floats out, leads the camera to her and circles her once
+  let lx = GX, ly = 9, lz = GZ, li = show.lid >= 0 ? 3.2 * Math.exp(-Math.max(0, show.lid - 6) * 0.6) : 0.9 + 0.35 * Math.sin(t * 2.2);
+  if (show.lid < 0) { lx -= 9; lz -= 8; }                                   // closed: lights its front instead
+  firefly.visible = false;
+  if (show.fly >= 0) {
+    show.fly += dt;
+    const p = firefly.position, up = ease(Math.min(1, show.fly / 1.3));
+    if (show.fly < 1.4) p.set(GX, 4 + 11 * up, GZ);
+    else {
+      p.copy(controls.target);
+      const near = flight ? ease(Math.min(1, flight.e / flight.dur)) : 1;
+      p.y += 6 + 5 * near + Math.sin(t * 2.6) * 1.2; p.x += Math.sin(t * 1.9) * 2; p.z += Math.cos(t * 2.3) * 2;
+    }
+    if (show.bow < 0) {
+      firefly.visible = true; firefly.rotation.y = t * 3;
+      if (Math.random() < dt * 45) spark(p.x, p.y, p.z, rnd(1.5), rnd(1.5), rnd(1.5), GOLDS, { life: 1.3, g: 2, s: 0.8 });
+      lx = p.x; ly = p.y; lz = p.z; li = 3.2;
+    } else { lx = HEAD.x + 5; ly = 23; lz = 17; li = 2; }                    // on her face
+  }
+  magicLight.position.set(lx, ly, lz); magicLight.intensity += (li - magicLight.intensity) * Math.min(1, dt * 6);
+  // she is the present: the bow pops on
+  if (show.bow >= 0) {
+    show.bow += dt;
+    const pop = (a, d) => { const u = Math.min(1, Math.max(0, (show.bow - a) / d)); return u === 0 ? 0 : 1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2; };
+    const b = pop(0.1, 0.5);
+    bow.visible = b > 0; bow.scale.setScalar(Math.max(0.01, b));
+    show.look = Math.min(1, show.look + dt * 1.4);
+    if (show.on && place === 'kitchen' && Math.random() < dt * 7) spark(HEAD.x + rnd(16), 46, HEAD.z - 6 + rnd(9), rnd(1), -2, rnd(1), PARTY, { life: 5, g: 1.2 });
+  }
+  // the kiss at the table
+  const kw = show.kiss; show.kiss += dt;
+  const e = show.kiss, k = e < 0.5 ? ease(e / 0.5) : e < 2 ? 1 : e < 2.6 ? 1 - ease((e - 2) / 0.6) : 0, l = ease(show.look);
+  himT.hg.quaternion.copy(LOOK.q0).slerp(LOOK.q1, l).slerp(PECK.q1, k); himT.hg.position.copy(LOOK.p0).lerp(PECK.p1, k);
+  herT.hg.quaternion.copy(LEAN.q0).slerp(LEAN.q1, k); himT.g.position.x = -86.5 + 1.2 * k;
+  if (kw < 0.45 && e >= 0.45 && e < 2) hearts.filter(h => h.userData.age > 3).slice(0, 7).forEach((h, i) =>
+    spawnHeart(h, herCheek.x + (i - 3) * 2.6, herCheek.y + 6 + (i % 3) * 3, herCheek.z - 2, 0.16 + Math.random() * 0.14, (i - 3) * 0.9, 0));
+  if (show.on && kw < 2.8 && e >= 2.8 && show.i === STEPS.length) { show.on = false; flyTo('kitchen', 2.2); $('nav').hidden = false; }
+}
+
 const isTree = o => o === treeMesh || o === ballMesh || o === treeBulbs || star.children.includes(o);
 function toggleTree() {
   tree.on = !tree.on;
@@ -1851,15 +2594,19 @@ function toggleGarland() {
   try { navigator.vibrate?.(12); } catch (e) {}
 }
 let down = null;
-renderer.domElement.addEventListener('pointerdown', ev => { down = { x: ev.clientX, y: ev.clientY, t: performance.now() }; });
+renderer.domElement.addEventListener('pointerdown', ev => { down = !ev.isPrimary ? null : { x: ev.clientX, y: ev.clientY, t: performance.now() }; });
 renderer.domElement.addEventListener('pointerup', ev => {
   if (!down) return;
   const moved = Math.hypot(ev.clientX - down.x, ev.clientY - down.y), dtp = performance.now() - down.t;
   down = null;
   if (moved > 8 || dtp > 450) return;
+  if (show.on || flight) return;
   const h = firstHit(ev);
   if (!h) return;
-  if (phoneOf(h.object)) playPhone(phoneOf(h.object));
+  if (isGift(h.object)) startShow();
+  else if (tapFood(h.object)) return;
+  else if (isTablePair(h.object)) { if (show.kiss > 2.8) { show.kiss = 0; buzz('medium'); } }
+  else if (phoneOf(h.object)) playPhone(phoneOf(h.object));
   else if (isTree(h.object)) toggleTree();
   else if (h.object.parent === garland.g) toggleGarland();
   else if (isCookie(h.object)) jumpCookies(clock.elapsedTime);
@@ -1882,8 +2629,6 @@ function fadeWall(mesh, mat, target) {
 }
 
 /* ================= loop ================= */
-const clock = new THREE.Clock();
-const tmpC = new THREE.Color(), tmpV = new THREE.Vector3();
 function updateTreeLights(t, level) {
   const { info } = treeBulbs.userData, hc = haloGeo.attributes.color;
   for (let i = 0; i < info.length; i++) {
@@ -1905,11 +2650,16 @@ function updateTreeLights(t, level) {
 
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  updateFlight(dt);
   controls.update();
+  keepInside();
 
   tmpV.copy(camera.position).sub(controls.target).normalize();
   fadeWall(wallBack, wallBackMat, 1 - 0.98 * smooth(-0.05, -0.25, tmpV.z));
   fadeWall(wallRight, wallRightMat, 1 - 0.98 * smooth(0.06, 0.25, tmpV.x));
+  wallBackK.visible = wallBack.visible;
+  fadeWall(wallK, kWallMat, 1 - 0.98 * smooth(-0.05, -0.25, tmpV.x));
+  fadeWall(wallSide, kSideMat, 1 - 0.98 * smooth(0.05, 0.25, tmpV.z));
   curtainMat.opacity = CURTAIN_OPACITY * wallRightMat.opacity;              // curtains and garland go away together with the window wall
   curtainMat.depthWrite = wallRightMat.opacity > 0.5;
   curtains.visible = wallRight.visible;
@@ -1954,17 +2704,22 @@ function frame() {
 
   updateCookies(t);
   updateDrawers(t);
+  updateTable(dt, t);
+  updateShow(dt, t);
+  updateStroll(dt);
+  updateSparks(dt);
   const kz = updateKiss(t);
   for (const p of people) {
-    p.bodyM.scale.x = 1 + 0.03 * Math.sin(t * 1.6 + p.phase) + 0.05 * kz.hug;
-    const blinking = (t > p.nextBlink && t < p.nextBlink + 0.13) || kz.k > 0.75;
+    p.bodyM.scale.x = 1 + 0.03 * Math.sin(t * 1.6 + p.phase) + (p === her || p === him ? 0.05 * kz.hug : 0);
+    const blinking = (t > p.nextBlink && t < p.nextBlink + 0.13) || (p === her || p === him ? kz.k > 0.75 : show.kiss > 0.4 && show.kiss < 2.1);
     for (const e of p.eyes) e.scale.y = blinking ? 0.15 : 1;
     if (t > p.nextBlink + 0.13) p.nextBlink = t + 2 + Math.random() * 4;
   }
 
   if (t > nextHeart) {
     const hrt = hearts.find(h => h.userData.age > 3);
-    if (hrt) spawnHeart(hrt, HEART_SPOT.x, HEART_SPOT.y, HEART_SPOT.z - 2 + Math.random() * 4, 0.45);
+    const spot = place === 'room' ? HEART_SPOT : HEAD;
+    if (hrt && !show.on && !stroll) spawnHeart(hrt, spot.x, spot.y, spot.z - 2 + Math.random() * 4, 0.45);
     nextHeart = t + 3 + Math.random() * 2.5;
   }
   for (const hrt of hearts) {
@@ -1982,6 +2737,7 @@ function frame() {
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
+setPlace('room');
 frame();
 window.cozy = { settings, backgrounds: Object.keys(BACKGROUNDS) };   // hook for the future settings panel
 </script>
